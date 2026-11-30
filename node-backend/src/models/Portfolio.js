@@ -68,10 +68,15 @@ class Portfolio {
         await Portfolio.ensureColumns();
         const { title, subtitle, category, description, content, event_date, image_url, seder_title, seder_pdf, seder_image, seder_content, seder_file } = data;
         const img = image_url || '';
-        return await db.query(
+        const [result] = await db.query(
             'INSERT INTO portfolio (title, subtitle, category, description, content, event_date, image_url, img, seder_title, seder_pdf, seder_image, seder_content, seder_file) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [title, subtitle || '', category || '', description || '', content || '', event_date || null, image_url || '', img, seder_title || '', seder_pdf || '', seder_image || '', seder_content || '', seder_file || (seder_pdf || seder_image || null)]
         );
+        if (result && result.insertId) {
+            const { placeAtTop } = require('../utils/sortOrder');
+            await placeAtTop('portfolio', result.insertId);
+        }
+        return [result];
     }
 
     static async update(id, data) {

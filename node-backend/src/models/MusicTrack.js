@@ -153,7 +153,7 @@ class MusicTrack {
     static async getAll() {
         await this.ensureTable();
         const [rows] = await db.query(
-            'SELECT * FROM music_tracks ORDER BY sort_order ASC, id DESC'
+            'SELECT * FROM music_tracks ORDER BY CASE WHEN sort_order > 0 THEN sort_order ELSE 999999 END ASC, id DESC'
         );
         return rows || [];
     }
@@ -163,7 +163,7 @@ class MusicTrack {
         const isPostgres = !!process.env.DATABASE_URL;
         const activeVal = isPostgres ? 'TRUE' : '1';
         const [rows] = await db.query(
-            `SELECT * FROM music_tracks WHERE is_active = ${activeVal} ORDER BY sort_order ASC, id DESC`
+            `SELECT * FROM music_tracks WHERE is_active = ${activeVal} ORDER BY CASE WHEN sort_order > 0 THEN sort_order ELSE 999999 END ASC, id DESC`
         );
         return rows || [];
     }
@@ -236,7 +236,12 @@ class MusicTrack {
                 (title, artist, category, target_section, in_auto_playlist, description, lyrics, audio_url, cover_image, duration_label, gain_db, sort_order, is_active)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `;
-        await db.query(sql, params);
+        const [result] = await db.query(sql, params);
+        if (result && result.insertId) {
+            const { placeAtTop } = require('../utils/sortOrder');
+            await placeAtTop('music_tracks', result.insertId);
+        }
+        return result;
     }
 
     static async update(id, data) {

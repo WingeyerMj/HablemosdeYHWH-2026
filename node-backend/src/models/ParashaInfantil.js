@@ -185,6 +185,10 @@ class ParashaInfantil {
             data.is_published !== undefined ? Boolean(data.is_published) : true
         ];
         const [result] = await db.query(sql, params);
+        if (result && result.insertId) {
+            const { placeAtTop } = require('../utils/sortOrder');
+            await placeAtTop('parashot_infantiles', result.insertId);
+        }
         return result.insertId || result;
     }
 

@@ -277,7 +277,7 @@ class SemillasShort {
         const cat = category || (type === 'general' ? 'General / Temas Diversos' : 'Aliyot con Niños');
         const finalAliyahNumber = type === 'general' ? (parseInt(aliyah_number) || null) : SemillasShort.extractAliyahNumber(title, aliyah_number);
 
-        return await db.query(
+        const [result] = await db.query(
             `INSERT INTO semillas_shorts 
              (title, short_type, category, child_name, parasha_name, aliyah_number, reading_date, verses_reference, video_url, youtube_short_url, youtube_url, thumbnail_url, description, is_highlight, is_published) 
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -299,6 +299,11 @@ class SemillasShort {
                 is_published !== undefined ? (is_published ? 1 : 0) : 1
             ]
         );
+        if (result && result.insertId) {
+            const { placeAtTop } = require('../utils/sortOrder');
+            await placeAtTop('semillas_shorts', result.insertId);
+        }
+        return [result];
     }
 
     static async update(id, data) {

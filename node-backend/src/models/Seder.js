@@ -113,6 +113,10 @@ class Seder {
                 is_featured !== undefined ? is_featured : false
             ]
         );
+        if (result && result.insertId) {
+            const { placeAtTop } = require('../utils/sortOrder');
+            await placeAtTop('seder', result.insertId);
+        }
         return result;
     }
 

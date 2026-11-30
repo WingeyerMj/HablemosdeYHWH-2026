@@ -303,6 +303,10 @@ class Noticia {
             pubDate
         ]);
 
+        if (result && result.insertId) {
+            const { placeAtTop } = require('../utils/sortOrder');
+            await placeAtTop('noticias', result.insertId);
+        }
         return result;
     }
 
@@ -396,6 +400,10 @@ class Noticia {
             pubDate
         ]);
 
+        if (result && result.insertId) {
+            const { placeAtTop } = require('../utils/sortOrder');
+            await placeAtTop('noticias_shorts', result.insertId);
+        }
         return result;
     }
 

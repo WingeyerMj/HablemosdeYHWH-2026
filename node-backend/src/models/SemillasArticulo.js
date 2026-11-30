@@ -135,7 +135,7 @@ class SemillasArticulo {
             galleryJson = gallery_images;
         }
 
-        return await db.query(
+        const [result] = await db.query(
             `INSERT INTO semillas_articulos 
              (title, parasha_name, category, biblical_reference, key_verse, summary, content, main_image, gallery_images, pdf_file, video_file, youtube_link, author, tags, is_published) 
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -157,6 +157,11 @@ class SemillasArticulo {
                 is_published !== undefined ? (is_published ? 1 : 0) : 1
             ]
         );
+        if (result && result.insertId) {
+            const { placeAtTop } = require('../utils/sortOrder');
+            await placeAtTop('semillas_articulos', result.insertId);
+        }
+        return [result];
     }
 
     static async update(id, data) {

@@ -113,6 +113,11 @@ class BlogPost {
             published_at || new Date()
         ]);
 
+        if (result && result.insertId) {
+            const { placeAtTop } = require('../utils/sortOrder');
+            await placeAtTop('blog_posts', result.insertId);
+        }
+
         return result;
     }
 

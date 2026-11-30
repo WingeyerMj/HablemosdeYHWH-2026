@@ -5,6 +5,7 @@
 const db = require('../config/db');
 
 const SORTABLE_TABLES = {
+    aliyot: 'aliyot',
     parashot: 'parashot',
     haftarot: 'haftarot',
     ensenanzas: 'ensenanzas',
@@ -70,4 +71,23 @@ async function saveOrder(key, ids) {
     return cleanIds.length;
 }
 
-module.exports = { SORTABLE_TABLES, ensureSortOrderColumn, ensureAllSortOrderColumns, saveOrder };
+/**
+ * Asigna la primera posición (sort_order = 1) a un nuevo registro
+ * desplazando todos los registros existentes hacia abajo (+1) para que
+ * siempre quede en la parte superior.
+ */
+async function placeAtTop(tableOrKey, newId) {
+    if (!tableOrKey || !newId) return;
+    const table = SORTABLE_TABLES[tableOrKey] || tableOrKey;
+    try {
+        await ensureSortOrderColumn(table);
+        // Desplazar todos los elementos existentes que ya tienen sort_order asignado
+        await db.query(`UPDATE ${table} SET sort_order = sort_order + 1 WHERE sort_order >= 1 AND id != ?`, [newId]);
+        // Colocar el nuevo elemento al principio absoluto (sort_order = 1)
+        await db.query(`UPDATE ${table} SET sort_order = 1 WHERE id = ?`, [newId]);
+    } catch (e) {
+        console.warn(`Aviso en placeAtTop (${table}):`, e.message);
+    }
+}
+
+module.exports = { SORTABLE_TABLES, ensureSortOrderColumn, ensureAllSortOrderColumns, saveOrder, placeAtTop };

@@ -95,7 +95,7 @@ class Parasha {
     static async create(data) {
         await this.ensureColumns();
         const { parasha_number, title, description, icon, link, subtitle, content, image_url, pdf_file, youtube_link, cycle_id, cycle_name } = data;
-        return await db.query(
+        const [result] = await db.query(
             `INSERT INTO parashot (parasha_number, title, subtitle, description, content, image_url, pdf_file, icon, link, youtube_link, cycle_id, cycle_name) 
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
              ON DUPLICATE KEY UPDATE
@@ -114,6 +114,11 @@ class Parasha {
                 updated_at = CURRENT_TIMESTAMP`,
             [parasha_number || null, title, subtitle || '', description || '', content || '', image_url || '', pdf_file || '', icon || 'bi-journal-text', link || '', youtube_link || '', cycle_id || null, cycle_name || null]
         );
+        if (result && result.insertId) {
+            const { placeAtTop } = require('../utils/sortOrder');
+            await placeAtTop('parashot', result.insertId);
+        }
+        return [result];
     }
 
     static async update(id, data) {

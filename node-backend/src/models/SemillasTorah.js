@@ -74,7 +74,7 @@ class SemillasTorah {
 
     static async create(data) {
         const { title, subtitle, category, description, content, image_url, pdf_file, video_file, youtube_link, author, is_published } = data;
-        return await db.query(
+        const [result] = await db.query(
             `INSERT INTO semillas_torah (title, subtitle, category, description, content, image_url, pdf_file, video_file, youtube_link, author, is_published) 
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
@@ -91,6 +91,11 @@ class SemillasTorah {
                 is_published !== undefined ? !!is_published : true
             ]
         );
+        if (result && result.insertId) {
+            const { placeAtTop } = require('../utils/sortOrder');
+            await placeAtTop('semillas_torah', result.insertId);
+        }
+        return [result];
     }
 
     static async update(id, data) {

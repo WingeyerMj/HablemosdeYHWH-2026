@@ -264,7 +264,7 @@ class Haftara {
                     OR p_match.title LIKE CONCAT('%', REPLACE(REPLACE(h.title, 'Haftará', ''), 'Parashá', ''), '%')
                 )
             )
-            ORDER BY CASE WHEN h.sort_order > 0 THEN h.sort_order ELSE 999999 END ASC, COALESCE(p.parasha_number, p_match.parasha_number, 999) ASC, h.id ASC
+            ORDER BY CASE WHEN h.sort_order > 0 THEN h.sort_order ELSE 999999 END ASC, h.id DESC
         `);
         return (rows || []).map(r => Haftara.normalize(r));
     }
@@ -318,7 +318,7 @@ class Haftara {
                 )
             )
             WHERE h.is_published = TRUE 
-            ORDER BY CASE WHEN h.sort_order > 0 THEN h.sort_order ELSE 999999 END ASC, COALESCE(p.parasha_number, p_match.parasha_number, 999) ASC, h.id ASC
+            ORDER BY CASE WHEN h.sort_order > 0 THEN h.sort_order ELSE 999999 END ASC, h.id DESC
         `);
         return (rows || []).map(r => Haftara.normalize(r));
     }
@@ -453,8 +453,9 @@ class Haftara {
 
         const cleanGain = Math.max(0, Math.min(24, Number(data.gain_db) || 0));
 
+        let insertResult;
         try {
-            return await db.query(
+            insertResult = await db.query(
                 `INSERT INTO haftarot (parasha_id, title, subtitle, parasha_reference, description, content, image_url, youtube_link, audio_url, pdf_url, gain_db, author, author_role, author_img, authors, is_published, cycle_id, cycle_name) 
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 [
@@ -480,7 +481,7 @@ class Haftara {
             );
         } catch (err) {
             console.error('Error en INSERT completo de haftarot, intentando fallback:', err.message);
-            return await db.query(
+            insertResult = await db.query(
                 `INSERT INTO haftarot (title, subtitle, parasha_reference, description, content, image_url, youtube_link, audio_url, pdf_url, gain_db, author, author_role, author_img, is_published, cycle_id, cycle_name) 
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 [
@@ -503,6 +504,13 @@ class Haftara {
                 ]
             );
         }
+
+        const newId = insertResult && insertResult[0] && insertResult[0].insertId;
+        if (newId) {
+            const { placeAtTop } = require('../utils/sortOrder');
+            await placeAtTop('haftarot', newId);
+        }
+        return insertResult;
     }
 
     static async update(id, data) {

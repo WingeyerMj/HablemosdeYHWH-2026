@@ -223,8 +223,7 @@ class Aliyah {
                     WHEN a.sort_order IS NOT NULL AND a.sort_order > 0 THEN a.sort_order 
                     ELSE 999999 
                 END ASC,
-                a.created_at DESC, 
-                a.aliyah_number ASC
+                a.id DESC
         `;
         const [rows] = await db.query(sql);
         return rows.map(r => ({
@@ -342,11 +341,11 @@ class Aliyah {
         const pub = (is_published !== undefined && is_published !== null) ? Boolean(is_published) : true;
         const rDate = reading_date || null;
 
-        let initialSortOrder = 0;
         try {
-            const [maxOrder] = await db.query('SELECT MAX(sort_order) as max_ord FROM aliyot');
-            initialSortOrder = (maxOrder && maxOrder[0] && maxOrder[0].max_ord) ? (Number(maxOrder[0].max_ord) + 1) : 1;
+            // Desplazar todas las aliyot existentes para que la nueva quede siempre en la posición 1 (arriba de todo)
+            await db.query('UPDATE aliyot SET sort_order = sort_order + 1 WHERE sort_order >= 1');
         } catch (e) {}
+        const initialSortOrder = 1;
 
         const sql = `
             INSERT INTO aliyot (parasha_id, aliyah_number, title, verses_reference, content, content_hebrew, content_phonetic, audio_url, reading_date, is_published, sort_order)

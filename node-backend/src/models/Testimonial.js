@@ -8,10 +8,15 @@ class Testimonial {
 
     static async create(data) {
         const { name, role, text, img } = data;
-        return await db.query(
+        const [result] = await db.query(
             'INSERT INTO testimonials (name, role, text, img) VALUES (?, ?, ?, ?)',
             [name, role, text, img]
         );
+        if (result && result.insertId) {
+            const { placeAtTop } = require('../utils/sortOrder');
+            await placeAtTop('testimonials', result.insertId);
+        }
+        return [result];
     }
 
     static async delete(id) {

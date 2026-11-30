@@ -132,8 +132,9 @@ class Ensenanza {
         const primaryImg = authorsList.length > 0 ? authorsList[0].img : (author_img || '/assets/img/team/kaleb.jpg');
         const authorsJson = JSON.stringify(authorsList);
 
+        let insertResult;
         try {
-            return await db.query(
+            insertResult = await db.query(
                 `INSERT INTO ensenanzas (title, subtitle, teaching_date, description, content, image_url, youtube_link, author, author_role, author_img, authors, is_published) 
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 [
@@ -153,7 +154,7 @@ class Ensenanza {
             );
         } catch (err) {
             // Fallback if authors column not present yet
-            return await db.query(
+            insertResult = await db.query(
                 `INSERT INTO ensenanzas (title, subtitle, teaching_date, description, content, image_url, youtube_link, author, author_role, author_img, is_published) 
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 [
@@ -171,6 +172,13 @@ class Ensenanza {
                 ]
             );
         }
+
+        const newId = insertResult && insertResult[0] && insertResult[0].insertId;
+        if (newId) {
+            const { placeAtTop } = require('../utils/sortOrder');
+            await placeAtTop('ensenanzas', newId);
+        }
+        return insertResult;
     }
 
     static async update(id, data) {

@@ -41,10 +41,15 @@ class Team {
         await this.ensureColumns();
         const { name, role, description, img, is_active } = data;
         const activeVal = (is_active === 0 || is_active === '0') ? 0 : 1;
-        return await db.query(
+        const [result] = await db.query(
             'INSERT INTO team (name, role, description, img, is_active) VALUES (?, ?, ?, ?, ?)',
             [name, role, description || '', img || '', activeVal]
         );
+        if (result && result.insertId) {
+            const { placeAtTop } = require('../utils/sortOrder');
+            await placeAtTop('team', result.insertId);
+        }
+        return [result];
     }
 
     static async update(id, data) {

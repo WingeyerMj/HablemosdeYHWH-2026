@@ -176,6 +176,10 @@ class ReunionShabatNinos {
             keywords ? keywords.trim() : null,
             is_published !== undefined ? (is_published ? 1 : 0) : 1
         ]);
+        if (result && result.insertId) {
+            const { placeAtTop } = require('../utils/sortOrder');
+            await placeAtTop('reuniones_shabat_ninos', result.insertId);
+        }
         return result.insertId;
     }
 

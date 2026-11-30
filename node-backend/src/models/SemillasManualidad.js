@@ -414,6 +414,11 @@ class SemillasManualidad {
             is_featured !== undefined ? (is_featured ? 1 : 0) : 0
         ]);
 
+        if (result && result.insertId) {
+            const { placeAtTop } = require('../utils/sortOrder');
+            await placeAtTop('semillas_manualidades', result.insertId);
+        }
+
         return result.insertId;
     }
 
