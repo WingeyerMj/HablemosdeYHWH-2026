@@ -92,38 +92,46 @@
                     </select>
                 </div>
 
-                <!-- Video (Facebook o YouTube) -->
-                <div class="col-md-7">
-                    <% 
-                        const rawVideo = (item.youtube_link || '').trim();
-                        const isFb = rawVideo.includes('facebook.com') || rawVideo.includes('fb.watch');
-                    %>
+                <!-- Orígenes de Video por Separado (Facebook y YouTube) -->
+                <% 
+                    const rawYtField = (item.youtube_link || '').trim();
+                    const legacyFbInYt = /facebook\.com|fb\.watch/i.test(rawYtField);
+                    const valFbLink = (item.facebook_link || (legacyFbInYt ? rawYtField : '')).trim();
+                    const valYtLink = (!legacyFbInYt ? rawYtField : '').trim();
+                %>
+                <div class="col-md-6">
                     <label class="form-label text-white fw-bold d-flex align-items-center justify-content-between flex-wrap gap-1">
-                        <span><i class="bi bi-camera-video-fill me-1 text-warning"></i>Enlace de Video (Facebook o YouTube)</span>
-                        <span class="d-flex align-items-center gap-1">
-                            <span class="badge text-white" style="background-color: #1877f2; font-size: 0.72rem;"><i class="bi bi-facebook me-1"></i>Facebook</span>
-                            <span class="badge bg-danger text-white" style="font-size: 0.72rem;"><i class="bi bi-youtube me-1"></i>YouTube</span>
-                        </span>
+                        <span><i class="bi bi-facebook me-1" style="color: #3b82f6;"></i>Enlace de Video de Facebook</span>
+                        <span class="badge text-white" style="background-color: #1877f2; font-size: 0.72rem;"><i class="bi bi-facebook me-1"></i>Facebook</span>
                     </label>
-                    <input type="url" name="youtube_link" id="inputEditVideoLink" class="form-control bg-dark text-white border-secondary" value="<%= item.youtube_link || '' %>" placeholder="https://www.facebook.com/... o https://www.youtube.com/watch?v=..." oninput="detectEditVideoType(this.value)">
-                    <div id="editVideoLiveIndicator" class="mt-2">
-                        <% if (item.youtube_link) { %>
-                            <% if (isFb) { %>
-                                <a href="<%= item.youtube_link %>" target="_blank" class="btn btn-sm text-white fw-bold shadow-sm d-inline-flex align-items-center gap-1" style="background-color: #1877f2; border: none;">
-                                    <i class="bi bi-facebook"></i> Probar enlace de Facebook (Botón azul)
-                                </a>
-                            <% } else { %>
-                                <a href="<%= item.youtube_link %>" target="_blank" class="btn btn-sm btn-danger text-white fw-bold shadow-sm d-inline-flex align-items-center gap-1">
-                                    <i class="bi bi-youtube"></i> Probar enlace de YouTube (Botón rojo)
-                                </a>
-                            <% } %>
+                    <input type="url" name="facebook_link" id="inputEditFbLink" class="form-control bg-dark text-white border-secondary" value="<%= valFbLink %>" placeholder="https://www.facebook.com/share/v/..." oninput="updateEditSourcePreview('fb', this.value)">
+                    <div id="editFbLiveIndicator" class="mt-2">
+                        <% if (valFbLink) { %>
+                            <a href="<%= valFbLink %>" target="_blank" class="btn btn-sm text-white fw-bold shadow-sm d-inline-flex align-items-center gap-1" style="background-color: #1877f2; border: none;">
+                                <i class="bi bi-facebook"></i> Probar enlace de Facebook (Botón azul)
+                            </a>
+                        <% } %>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label text-white fw-bold d-flex align-items-center justify-content-between flex-wrap gap-1">
+                        <span><i class="bi bi-youtube me-1 text-danger"></i>Enlace de Video de YouTube</span>
+                        <span class="badge bg-danger text-white" style="font-size: 0.72rem;"><i class="bi bi-youtube me-1"></i>YouTube</span>
+                    </label>
+                    <input type="url" name="youtube_link" id="inputEditYtLink" class="form-control bg-dark text-white border-secondary" value="<%= valYtLink %>" placeholder="https://www.youtube.com/watch?v=... o https://youtu.be/..." oninput="updateEditSourcePreview('yt', this.value)">
+                    <div id="editYtLiveIndicator" class="mt-2">
+                        <% if (valYtLink) { %>
+                            <a href="<%= valYtLink %>" target="_blank" class="btn btn-sm btn-danger text-white fw-bold shadow-sm d-inline-flex align-items-center gap-1">
+                                <i class="bi bi-youtube"></i> Probar enlace de YouTube (Botón rojo)
+                            </a>
                         <% } %>
                     </div>
                 </div>
 
                 <!-- O subir video MP4 -->
-                <div class="col-md-5">
-                    <label class="form-label text-white fw-bold">O subir nuevo archivo de video (MP4/WebM)</label>
+                <div class="col-12">
+                    <label class="form-label text-white fw-bold"><i class="bi bi-film me-1 text-info"></i>O subir nuevo archivo de video propio (MP4/WebM)</label>
                     <input type="file" name="video_file" class="form-control bg-dark text-white border-secondary" accept="video/*">
                     <% if (item.video_file) { %>
                         <div class="mt-2 small text-success">
@@ -258,21 +266,18 @@
 </main>
 
 <script>
-function detectEditVideoType(url) {
-    const el = document.getElementById('editVideoLiveIndicator');
+function updateEditSourcePreview(kind, url) {
+    const el = document.getElementById(kind === 'fb' ? 'editFbLiveIndicator' : 'editYtLiveIndicator');
     if (!el) return;
     const clean = (url || '').trim();
     if (!clean) {
         el.innerHTML = '';
         return;
     }
-    const lower = clean.toLowerCase();
-    if (lower.includes('facebook.com') || lower.includes('fb.watch')) {
+    if (kind === 'fb') {
         el.innerHTML = '<a href="' + clean + '" target="_blank" class="btn btn-sm text-white fw-bold shadow-sm d-inline-flex align-items-center gap-1" style="background-color: #1877f2; border: none;"><i class="bi bi-facebook"></i> Probar enlace de Facebook (Botón azul)</a>';
-    } else if (lower.includes('youtube.com') || lower.includes('youtu.be')) {
-        el.innerHTML = '<a href="' + clean + '" target="_blank" class="btn btn-sm btn-danger text-white fw-bold shadow-sm d-inline-flex align-items-center gap-1"><i class="bi bi-youtube"></i> Probar enlace de YouTube (Botón rojo)</a>';
     } else {
-        el.innerHTML = '<span class="text-warning small"><i class="bi bi-link-45deg me-1"></i> Enlace: ' + clean + '</span>';
+        el.innerHTML = '<a href="' + clean + '" target="_blank" class="btn btn-sm btn-danger text-white fw-bold shadow-sm d-inline-flex align-items-center gap-1"><i class="bi bi-youtube"></i> Probar enlace de YouTube (Botón rojo)</a>';
     }
 }
 

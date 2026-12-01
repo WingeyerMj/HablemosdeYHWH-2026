@@ -180,8 +180,26 @@
                     <textarea name="description" rows="2" class="form-control bg-dark text-white border-secondary"><%= item.description || '' %></textarea>
                 </div>
                 <div class="col-12">
-                    <label class="form-label fw-semibold">Letra del Cántico</label>
-                    <textarea name="lyrics" rows="6" class="form-control bg-dark text-white border-secondary"><%= item.lyrics || '' %></textarea>
+                    <div class="p-3 rounded-3 border border-warning border-opacity-50" style="background: rgba(212,168,83,0.07);">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                            <label class="form-label fw-bold text-warning mb-0">
+                                <i class="bi bi-card-text me-1"></i> Letra del Cántico (Texto)
+                            </label>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bg-dark border border-secondary text-white-50 music-lyrics-counter">
+                                    <%= item.lyrics ? item.lyrics.split(/\r?\n/).filter(l => l.trim()).length : 0 %> líneas
+                                </span>
+                                <label class="btn btn-sm btn-outline-warning mb-0 py-1 px-2 fw-semibold" style="cursor: pointer;" title="Importar letra desde un archivo de texto (.txt)">
+                                    <i class="bi bi-file-earmark-text me-1"></i> Adjuntar archivo .TXT
+                                    <input type="file" accept=".txt,text/plain" class="d-none music-lyrics-txt-input">
+                                </label>
+                            </div>
+                        </div>
+                        <textarea name="lyrics" rows="7" class="form-control bg-dark text-white border-secondary music-lyrics-textarea" placeholder="Pega o escribe aquí la letra completa de la canción, o haz clic en 'Adjuntar archivo .TXT' para cargarla desde un archivo de texto..."><%= item.lyrics || '' %></textarea>
+                        <div class="form-text text-white-50 small mt-1 music-lyrics-status">
+                            Puedes escribir/pegar el texto directamente o cargar un archivo .txt y editarlo antes de guardar.
+                        </div>
+                    </div>
                 </div>
 
                 <div class="col-12 pt-3 d-flex justify-content-end gap-2 border-top border-secondary border-opacity-25">

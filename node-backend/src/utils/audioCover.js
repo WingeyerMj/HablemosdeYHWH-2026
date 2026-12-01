@@ -340,6 +340,20 @@ function buildId3v23TextFrame(frameId, text) {
     return Buffer.concat([header, payload]);
 }
 
+function buildId3v23UsltFrame(lyrics) {
+    if (!lyrics || !String(lyrics).trim()) return null;
+    const lang = Buffer.from('spa', 'ascii');
+    const bomDesc = Buffer.from([0xff, 0xfe, 0x00, 0x00]); // descripción vacía UTF-16LE terminada en nulo
+    const bomText = Buffer.from([0xff, 0xfe]);
+    const textBuf = Buffer.from(String(lyrics).trim(), 'utf16le');
+    const payload = Buffer.concat([Buffer.from([0x01]), lang, bomDesc, bomText, textBuf]);
+    const header = Buffer.alloc(10);
+    header.write('USLT', 0, 4, 'ascii');
+    header.writeUInt32BE(payload.length, 4);
+    header.writeUInt16BE(0, 8);
+    return Buffer.concat([header, payload]);
+}
+
 function buildId3v23ApicFrame(imgBuf, mime) {
     const mimeBuf = Buffer.from(mime + '\0', 'ascii');
     const payload = Buffer.concat([
@@ -392,6 +406,7 @@ async function embedCoverIntoMp3(mp3Path, imagePath, meta = {}) {
         if (meta.title) frames.push(buildId3v23TextFrame('TIT2', meta.title));
         if (meta.artist) frames.push(buildId3v23TextFrame('TPE1', meta.artist));
         frames.push(buildId3v23TextFrame('TALB', meta.album || 'Hablemos de YHWH'));
+        if (meta.lyrics) frames.push(buildId3v23UsltFrame(meta.lyrics));
         frames.push(buildId3v23ApicFrame(imgBuf, imgInfo.mime));
 
         const framesBuf = Buffer.concat(frames.filter(Boolean));

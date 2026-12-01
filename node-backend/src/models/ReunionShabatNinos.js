@@ -12,6 +12,7 @@ class ReunionShabatNinos {
                     title VARCHAR(255) NOT NULL,
                     meeting_date DATE DEFAULT NULL,
                     cycle_name VARCHAR(100) DEFAULT 'Ciclo 2026 - 2027',
+                    facebook_link VARCHAR(500) DEFAULT NULL,
                     youtube_link VARCHAR(500) DEFAULT NULL,
                     video_file VARCHAR(500) DEFAULT NULL,
                     pdf_file VARCHAR(500) DEFAULT NULL,
@@ -37,6 +38,7 @@ class ReunionShabatNinos {
                     title VARCHAR(255) NOT NULL,
                     meeting_date DATE DEFAULT NULL,
                     cycle_name VARCHAR(100) DEFAULT 'Ciclo 2026 - 2027',
+                    facebook_link VARCHAR(500) NULL,
                     youtube_link VARCHAR(500) NULL,
                     video_file VARCHAR(500) NULL,
                     pdf_file VARCHAR(500) NULL,
@@ -53,6 +55,30 @@ class ReunionShabatNinos {
                     INDEX idx_rsn_parasha_id (parasha_id)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
             `);
+        }
+
+        if (!this._facebookColChecked) {
+            try {
+                await db.query('SELECT facebook_link FROM reuniones_shabat_ninos LIMIT 1');
+            } catch (e) {
+                try {
+                    if (isPostgres) {
+                        await db.query('ALTER TABLE reuniones_shabat_ninos ADD COLUMN IF NOT EXISTS facebook_link VARCHAR(500) DEFAULT NULL');
+                    } else {
+                        await db.query('ALTER TABLE reuniones_shabat_ninos ADD COLUMN facebook_link VARCHAR(500) DEFAULT NULL AFTER cycle_name');
+                    }
+                    // Migrar enlaces previos de Facebook que estaban guardados en youtube_link
+                    await db.query(`
+                        UPDATE reuniones_shabat_ninos
+                        SET facebook_link = youtube_link, youtube_link = NULL
+                        WHERE (facebook_link IS NULL OR facebook_link = '')
+                          AND (youtube_link LIKE '%facebook.com%' OR youtube_link LIKE '%fb.watch%')
+                    `);
+                } catch (alterErr) {
+                    console.warn('⚠️ Aviso columna facebook_link en reuniones_shabat_ninos:', alterErr.message);
+                }
+            }
+            this._facebookColChecked = true;
         }
     }
 
@@ -135,6 +161,7 @@ class ReunionShabatNinos {
             title,
             meeting_date,
             cycle_name,
+            facebook_link,
             youtube_link,
             video_file,
             pdf_file,
@@ -152,6 +179,7 @@ class ReunionShabatNinos {
                 title,
                 meeting_date,
                 cycle_name,
+                facebook_link,
                 youtube_link,
                 video_file,
                 pdf_file,
@@ -160,13 +188,14 @@ class ReunionShabatNinos {
                 description,
                 keywords,
                 is_published
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `, [
             parasha_id || null,
             parasha_infantil_id || null,
             title,
             meeting_date || null,
             cycle_name || 'Ciclo 2026 - 2027',
+            facebook_link || null,
             youtube_link || null,
             video_file || null,
             pdf_file || null,
@@ -191,6 +220,7 @@ class ReunionShabatNinos {
             title,
             meeting_date,
             cycle_name,
+            facebook_link,
             youtube_link,
             video_file,
             pdf_file,
@@ -208,6 +238,7 @@ class ReunionShabatNinos {
                 title = ?,
                 meeting_date = ?,
                 cycle_name = ?,
+                facebook_link = ?,
                 youtube_link = ?,
                 video_file = ?,
                 pdf_file = ?,
@@ -223,6 +254,7 @@ class ReunionShabatNinos {
             title,
             meeting_date || null,
             cycle_name || 'Ciclo 2026 - 2027',
+            facebook_link || null,
             youtube_link || null,
             video_file || null,
             pdf_file || null,

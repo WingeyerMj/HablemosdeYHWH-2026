@@ -734,11 +734,14 @@
                                                             <div class="row g-4 mb-5" id="gridReunionesShabat">
                                                                 <% listaReuniones.forEach((reunion) => { 
                                                                     const pdfLink = reunion.pdf_file || reunion.parasha_infantil_pdf;
-                                                                    const rawVideo = (reunion.youtube_link || '').trim();
-                                                                    const isFb = rawVideo.includes('facebook.com') || rawVideo.includes('fb.watch');
-                                                                    const ytMatch = (!isFb && rawVideo) ? rawVideo.match(/(?:youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\/shorts\/)([^#\&\?]*)/) : null;
+                                                                    const rawYtField = (reunion.youtube_link || '').trim();
+                                                                    const legacyFbInYt = /facebook\.com|fb\.watch/i.test(rawYtField);
+                                                                    const fbLink = (reunion.facebook_link || (legacyFbInYt ? rawYtField : '')).trim();
+                                                                    const ytLink = (!legacyFbInYt ? rawYtField : '').trim();
+                                                                    const isFb = !!fbLink;
+                                                                    const ytMatch = ytLink ? ytLink.match(/(?:youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\/shorts\/)([^#\&\?]*)/) : null;
                                                                     const ytId = ytMatch && ytMatch[1] && ytMatch[1].length === 11 ? ytMatch[1] : null;
-                                                                    const fbEmbedSrc = isFb ? ('https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(rawVideo) + '&show_text=false&allowfullscreen=true&width=auto') : '';
+                                                                    const fbEmbedSrc = isFb ? ('https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(fbLink) + '&show_text=false&allowfullscreen=true&width=auto') : '';
                                                                 %>
                                                                     <div class="col-lg-6 col-reunion-item"
                                                                         data-keywords="<%= (reunion.keywords || '').toLowerCase() %>"
@@ -757,13 +760,14 @@
                                                                                     <span class="fw-bold text-white">Reunión de Niños de Shabat</span>
                                                                                 </div>
                                                                                 <div class="d-flex align-items-center gap-2 flex-wrap">
+                                                                                    <% if (ytLink) { %>
+                                                                                        <span class="badge bg-danger text-white rounded-pill px-3 py-1 fw-bold shadow-sm" style="font-size: 0.8rem;">
+                                                                                            <i class="bi bi-youtube me-1"></i> YouTube
+                                                                                        </span>
+                                                                                    <% } %>
                                                                                     <% if (isFb) { %>
                                                                                         <span class="badge text-white rounded-pill px-3 py-1 fw-bold shadow-sm" style="background-color: #1877f2; font-size: 0.8rem;">
                                                                                             <i class="bi bi-facebook me-1"></i> Facebook
-                                                                                        </span>
-                                                                                    <% } else if (ytId) { %>
-                                                                                        <span class="badge bg-danger text-white rounded-pill px-3 py-1 fw-bold shadow-sm" style="font-size: 0.8rem;">
-                                                                                            <i class="bi bi-youtube me-1"></i> YouTube
                                                                                         </span>
                                                                                     <% } %>
                                                                                     <% if (reunion.meeting_date) { %>
@@ -780,7 +784,13 @@
                                                                                 const finalCover = reunion.cover_image || reunion.parasha_infantil_cover || reunion.parasha_image_url || '';
                                                                             %>
                                                                             <div class="bg-black position-relative" id="containerVideoReunion<%= reunion.id %>" style="aspect-ratio: 16/9; overflow: hidden;">
-                                                                                <% if (isFb) { %>
+                                                                                <% if (ytId) { %>
+                                                                                    <iframe src="https://www.youtube-nocookie.com/embed/<%= ytId %>?rel=0" 
+                                                                                        class="w-100 h-100 border-0" 
+                                                                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                                                                                        allowfullscreen
+                                                                                        title="<%= reunion.title %>"></iframe>
+                                                                                <% } else if (isFb) { %>
                                                                                     <!-- Fachada con Portada para Video de Facebook (evita pantalla negra de "Video no disponible" de Facebook) -->
                                                                                     <div id="facadeReunion<%= reunion.id %>" class="w-100 h-100 position-relative" style="background: #0f172a;">
                                                                                         <% if (finalCover) { %>
@@ -803,7 +813,7 @@
                                                                                                 <span>Ver Video Aquí</span>
                                                                                             </button>
 
-                                                                                            <a href="<%= rawVideo %>" target="_blank" rel="noopener noreferrer" 
+                                                                                            <a href="<%= fbLink %>" target="_blank" rel="noopener noreferrer" 
                                                                                                 class="btn btn-sm text-white fw-bold rounded-pill px-3 py-1 shadow d-inline-flex align-items-center gap-1"
                                                                                                 style="background-color: #1877f2; border: none; font-size: 0.82rem;">
                                                                                                 <i class="bi bi-facebook"></i>
@@ -824,18 +834,11 @@
                                                                                             title="<%= reunion.title %>"></iframe>
                                                                                         <div class="position-absolute bottom-0 start-0 end-0 bg-dark bg-opacity-90 py-1 px-3 d-flex align-items-center justify-content-between text-white" style="font-size: 0.75rem;">
                                                                                             <span>¿No se reproduce por permisos de Facebook?</span>
-                                                                                            <a href="<%= rawVideo %>" target="_blank" rel="noopener noreferrer" class="text-info fw-bold text-decoration-none">
+                                                                                            <a href="<%= fbLink %>" target="_blank" rel="noopener noreferrer" class="text-info fw-bold text-decoration-none">
                                                                                                 <i class="bi bi-box-arrow-up-right me-1"></i> Abrir en Facebook
                                                                                             </a>
                                                                                         </div>
                                                                                     </div>
-
-                                                                                <% } else if (ytId) { %>
-                                                                                    <iframe src="https://www.youtube-nocookie.com/embed/<%= ytId %>?rel=0" 
-                                                                                        class="w-100 h-100 border-0" 
-                                                                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
-                                                                                        allowfullscreen
-                                                                                        title="<%= reunion.title %>"></iframe>
                                                                                 <% } else if (reunion.video_file) { %>
                                                                                     <video controls poster="<%= finalCover %>" class="w-100 h-100" style="object-fit: cover;" preload="metadata">
                                                                                         <source src="<%= reunion.video_file %>">
@@ -921,18 +924,18 @@
                                                                                             </span>
                                                                                         <% } %>
 
-                                                                                        <% if (rawVideo) { %>
-                                                                                            <% if (isFb) { %>
-                                                                                                <a href="<%= rawVideo %>" target="_blank" rel="noopener noreferrer" class="btn btn-sm text-white fw-bold rounded-pill px-3 py-2 shadow-sm d-inline-flex align-items-center gap-1" style="background-color: #1877f2; border: none;">
-                                                                                                    <i class="bi bi-facebook"></i>
-                                                                                                    <span>Ver en Facebook</span>
-                                                                                                </a>
-                                                                                            <% } else if (ytId) { %>
-                                                                                                <a href="<%= rawVideo %>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-danger text-white fw-bold rounded-pill px-3 py-2 shadow-sm d-inline-flex align-items-center gap-1">
-                                                                                                    <i class="bi bi-youtube"></i>
-                                                                                                    <span>Ver en YouTube</span>
-                                                                                                </a>
-                                                                                            <% } %>
+                                                                                        <% if (ytLink) { %>
+                                                                                            <a href="<%= ytLink %>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-danger text-white fw-bold rounded-pill px-3 py-2 shadow-sm d-inline-flex align-items-center gap-1">
+                                                                                                <i class="bi bi-youtube"></i>
+                                                                                                <span>Ver en YouTube</span>
+                                                                                            </a>
+                                                                                        <% } %>
+
+                                                                                        <% if (isFb) { %>
+                                                                                            <a href="<%= fbLink %>" target="_blank" rel="noopener noreferrer" class="btn btn-sm text-white fw-bold rounded-pill px-3 py-2 shadow-sm d-inline-flex align-items-center gap-1" style="background-color: #1877f2; border: none;">
+                                                                                                <i class="bi bi-facebook"></i>
+                                                                                                <span>Ver en Facebook</span>
+                                                                                            </a>
                                                                                         <% } %>
                                                                                     </div>
 

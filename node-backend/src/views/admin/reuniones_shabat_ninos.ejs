@@ -37,7 +37,7 @@
         const allItems = typeof items !== 'undefined' && items ? items : [];
         const publishedCount = allItems.filter(x => x.is_published).length;
         const withPdfCount = allItems.filter(x => x.pdf_file || x.parasha_infantil_pdf).length;
-        const withVideoCount = allItems.filter(x => x.youtube_link || x.video_file).length;
+        const withVideoCount = allItems.filter(x => x.youtube_link || x.facebook_link || x.video_file).length;
     %>
     <div class="row g-3 mb-4">
         <div class="col-md-3">
@@ -189,23 +189,30 @@
                                     </div>
                                 </td>
                                 <td data-label="Video" class="text-center">
-                                    <% if (item.youtube_link) { 
-                                        const rawLink = (item.youtube_link || '').trim();
-                                        const isFb = rawLink.includes('facebook.com') || rawLink.includes('fb.watch');
+                                    <%
+                                        const rawYt = (item.youtube_link || '').trim();
+                                        const legacyFb = /facebook\.com|fb\.watch/i.test(rawYt);
+                                        const fbLink = (item.facebook_link || (legacyFb ? rawYt : '')).trim();
+                                        const ytLink = (!legacyFb ? rawYt : '').trim();
                                     %>
-                                        <% if (isFb) { %>
-                                            <a href="<%= item.youtube_link %>" target="_blank" class="btn btn-sm text-white fw-bold shadow-sm" style="background-color: #1877f2; border-color: #1877f2;" title="Ver Video en Facebook">
-                                                <i class="bi bi-facebook me-1"></i> Facebook
-                                            </a>
-                                        <% } else { %>
-                                            <a href="<%= item.youtube_link %>" target="_blank" class="btn btn-sm btn-danger text-white fw-bold shadow-sm" title="Ver Video en YouTube">
-                                                <i class="bi bi-youtube me-1"></i> YouTube
-                                            </a>
-                                        <% } %>
-                                    <% } else if (item.video_file) { %>
-                                        <a href="<%= item.video_file %>" target="_blank" class="btn btn-sm btn-outline-info" title="Ver Video MP4">
-                                            <i class="bi bi-play-circle me-1"></i> Video
-                                        </a>
+                                    <% if (fbLink || ytLink || item.video_file) { %>
+                                        <div class="d-flex flex-column align-items-center gap-1">
+                                            <% if (fbLink) { %>
+                                                <a href="<%= fbLink %>" target="_blank" class="btn btn-sm text-white fw-bold shadow-sm w-100" style="background-color: #1877f2; border-color: #1877f2;" title="Ver Video en Facebook">
+                                                    <i class="bi bi-facebook me-1"></i> Facebook
+                                                </a>
+                                            <% } %>
+                                            <% if (ytLink) { %>
+                                                <a href="<%= ytLink %>" target="_blank" class="btn btn-sm btn-danger text-white fw-bold shadow-sm w-100" title="Ver Video en YouTube">
+                                                    <i class="bi bi-youtube me-1"></i> YouTube
+                                                </a>
+                                            <% } %>
+                                            <% if (item.video_file) { %>
+                                                <a href="<%= item.video_file %>" target="_blank" class="btn btn-sm btn-outline-info w-100" title="Ver Video MP4">
+                                                    <i class="bi bi-play-circle me-1"></i> Video MP4
+                                                </a>
+                                            <% } %>
+                                        </div>
                                     <% } else { %>
                                         <span class="badge bg-secondary text-white-50">Sin video</span>
                                     <% } %>
@@ -255,7 +262,7 @@
 
 <!-- MODAL CREAR REUNIÓN DE SHABAT -->
 <div class="modal fade" id="createReunionModal" tabindex="-1" aria-labelledby="createReunionModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content bg-dark text-white border-secondary">
             <form action="/admin/reuniones-shabat-ninos/create" method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -319,24 +326,28 @@
                             <small class="text-white-50">Las diapositivas corresponden a las fichas PDF de la reunión.</small>
                         </div>
 
-                        <!-- Video (Facebook o YouTube) -->
-                        <div class="col-md-7">
+                        <!-- Orígenes de Video por Separado (Facebook y YouTube) -->
+                        <div class="col-md-6">
                             <label class="form-label text-white fw-bold d-flex align-items-center justify-content-between flex-wrap gap-1">
-                                <span><i class="bi bi-camera-video-fill me-1 text-warning"></i>Enlace de Video (Facebook o YouTube)</span>
-                                <span class="d-flex align-items-center gap-1">
-                                    <span class="badge text-white" style="background-color: #1877f2; font-size: 0.72rem;"><i class="bi bi-facebook me-1"></i>Facebook</span>
-                                    <span class="badge bg-danger text-white" style="font-size: 0.72rem;"><i class="bi bi-youtube me-1"></i>YouTube</span>
-                                </span>
+                                <span><i class="bi bi-facebook me-1" style="color: #3b82f6;"></i>Enlace de Video de Facebook</span>
+                                <span class="badge text-white" style="background-color: #1877f2; font-size: 0.72rem;"><i class="bi bi-facebook me-1"></i>Facebook</span>
                             </label>
-                            <input type="url" name="youtube_link" id="inputCreateVideoLink" class="form-control bg-dark text-white border-secondary" placeholder="https://www.facebook.com/... o https://www.youtube.com/watch?v=..." oninput="detectVideoType(this.value, 'createVideoHelp')">
-                            <div id="createVideoHelp" class="small mt-1 text-white-50">
-                                Puedes pegar enlace de video de Facebook (reels, watch, share) o YouTube.
-                            </div>
+                            <input type="url" name="facebook_link" id="inputCreateFbLink" class="form-control bg-dark text-white border-secondary" placeholder="https://www.facebook.com/share/v/...">
+                            <div class="small mt-1 text-white-50">Enlace de Facebook (botón azul en la web).</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label text-white fw-bold d-flex align-items-center justify-content-between flex-wrap gap-1">
+                                <span><i class="bi bi-youtube me-1 text-danger"></i>Enlace de Video de YouTube</span>
+                                <span class="badge bg-danger text-white" style="font-size: 0.72rem;"><i class="bi bi-youtube me-1"></i>YouTube</span>
+                            </label>
+                            <input type="url" name="youtube_link" id="inputCreateYtLink" class="form-control bg-dark text-white border-secondary" placeholder="https://www.youtube.com/watch?v=... o https://youtu.be/...">
+                            <div class="small mt-1 text-white-50">Enlace de YouTube (reproductor directo y botón rojo).</div>
                         </div>
 
                         <!-- O subir video MP4 -->
-                        <div class="col-md-5">
-                            <label class="form-label text-white fw-bold">O subir archivo de video (MP4/WebM)</label>
+                        <div class="col-12">
+                            <label class="form-label text-white fw-bold"><i class="bi bi-film me-1 text-info"></i>O subir archivo de video propio (MP4/WebM)</label>
                             <input type="file" name="video_file" class="form-control bg-dark text-white border-secondary" accept="video/*">
                         </div>
 

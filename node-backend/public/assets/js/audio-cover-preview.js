@@ -173,6 +173,37 @@
         const previewFallback = form.querySelector('.music-cover-preview-fallback');
         const statusEl = form.querySelector('.music-cover-preview-status');
 
+        const lyricsArea = form.querySelector('textarea[name="lyrics"]');
+        const lyricsTxtInput = form.querySelector('.music-lyrics-txt-input');
+        const lyricsCounter = form.querySelector('.music-lyrics-counter');
+        const lyricsStatus = form.querySelector('.music-lyrics-status');
+
+        function refreshLyricsCounter() {
+            if (!lyricsArea || !lyricsCounter) return;
+            const lines = lyricsArea.value.split(/\r?\n/).filter(l => l.trim().length > 0).length;
+            lyricsCounter.textContent = lines + (lines === 1 ? ' línea' : ' líneas');
+        }
+        if (lyricsArea) {
+            refreshLyricsCounter();
+            lyricsArea.addEventListener('input', refreshLyricsCounter);
+        }
+        if (lyricsTxtInput && lyricsArea) {
+            lyricsTxtInput.addEventListener('change', function () {
+                const file = this.files && this.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function (ev) {
+                    const txt = typeof ev.target.result === 'string' ? ev.target.result : '';
+                    lyricsArea.value = txt.replace(/^\uFEFF/, '').trim();
+                    refreshLyricsCounter();
+                    if (lyricsStatus) {
+                        lyricsStatus.innerHTML = '<span class="text-success fw-semibold"><i class="bi bi-check-circle-fill me-1"></i>Letra cargada desde "' + file.name.replace(/[<>&"]/g, '') + '". Revisa el texto y guarda la canción.</span>';
+                    }
+                };
+                reader.readAsText(file, 'UTF-8');
+            });
+        }
+
         if (!previewImg || !statusEl) return;
 
         let lastObjectUrl = null;

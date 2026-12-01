@@ -3767,7 +3767,8 @@ const adminController = {
             if (uploadedAudioFile && uploadedCoverFile) {
                 await embedCoverIntoMp3(uploadedAudioFile.path, uploadedCoverFile.path, {
                     title: cleanTitle,
-                    artist: cleanArtist
+                    artist: cleanArtist,
+                    lyrics: lyrics ? lyrics.trim() : ''
                 });
             }
 
@@ -3889,7 +3890,8 @@ const adminController = {
                 if (mp3DiskPath && coverDiskPath) {
                     await embedCoverIntoMp3(mp3DiskPath, coverDiskPath, {
                         title: cleanTitle,
-                        artist: cleanArtist
+                        artist: cleanArtist,
+                        lyrics: lyrics ? lyrics.trim() : ''
                     });
                 }
             }
@@ -3985,6 +3987,7 @@ const adminController = {
                 title,
                 meeting_date,
                 cycle_name,
+                facebook_link,
                 youtube_link,
                 video_file,
                 pdf_file,
@@ -4012,6 +4015,16 @@ const adminController = {
                 return res.redirect('/admin/reuniones-shabat-ninos?error=' + encodeURIComponent('El título de la reunión es obligatorio.'));
             }
 
+            let cleanFb = facebook_link ? facebook_link.trim() : null;
+            let cleanYt = youtube_link ? youtube_link.trim() : null;
+            if (!cleanFb && cleanYt && /facebook\.com|fb\.watch/i.test(cleanYt)) {
+                cleanFb = cleanYt;
+                cleanYt = null;
+            } else if (!cleanYt && cleanFb && /youtube\.com|youtu\.be/i.test(cleanFb)) {
+                cleanYt = cleanFb;
+                cleanFb = null;
+            }
+
             const ReunionShabatNinos = require('../models/ReunionShabatNinos');
             await ReunionShabatNinos.create({
                 parasha_id: parasha_id ? parseInt(parasha_id, 10) : null,
@@ -4019,7 +4032,8 @@ const adminController = {
                 title: title.trim(),
                 meeting_date: meeting_date || null,
                 cycle_name: cycle_name || 'Ciclo 2026 - 2027',
-                youtube_link: youtube_link ? youtube_link.trim() : null,
+                facebook_link: cleanFb,
+                youtube_link: cleanYt,
                 video_file: video_file || null,
                 pdf_file: pdf_file || null,
                 cover_image: cover_image || null,
@@ -4072,6 +4086,7 @@ const adminController = {
                 title,
                 meeting_date,
                 cycle_name,
+                facebook_link,
                 youtube_link,
                 video_file,
                 pdf_file,
@@ -4107,13 +4122,24 @@ const adminController = {
                 pdf_file = current.pdf_file;
             }
 
+            let cleanFb = facebook_link ? facebook_link.trim() : null;
+            let cleanYt = youtube_link ? youtube_link.trim() : null;
+            if (!cleanFb && cleanYt && /facebook\.com|fb\.watch/i.test(cleanYt)) {
+                cleanFb = cleanYt;
+                cleanYt = null;
+            } else if (!cleanYt && cleanFb && /youtube\.com|youtu\.be/i.test(cleanFb)) {
+                cleanYt = cleanFb;
+                cleanFb = null;
+            }
+
             await ReunionShabatNinos.update(id, {
                 parasha_id: parasha_id ? parseInt(parasha_id, 10) : null,
                 parasha_infantil_id: parasha_infantil_id ? parseInt(parasha_infantil_id, 10) : null,
                 title: title.trim(),
                 meeting_date: meeting_date || null,
                 cycle_name: cycle_name || 'Ciclo 2026 - 2027',
-                youtube_link: youtube_link ? youtube_link.trim() : null,
+                facebook_link: cleanFb,
+                youtube_link: cleanYt,
                 video_file: video_file || null,
                 pdf_file: pdf_file || null,
                 cover_image: cover_image || null,
