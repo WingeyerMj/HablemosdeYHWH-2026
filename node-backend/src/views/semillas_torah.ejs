@@ -391,7 +391,7 @@
                                                                 style="max-width: 490px; background: #000; border: 4px solid #fef08a; box-shadow: 0 14px 35px rgba(234,179,8,0.22) !important; cursor: pointer; transition: transform 0.25s ease;"
                                                                 onmouseover="this.style.transform='scale(1.02)'"
                                                                 onmouseout="this.style.transform='scale(1)'"
-                                                                onclick="openPdfViewerModal('<%= destacada.pdf_file %>', '<%= destacada.title.replace(/'/g, &quot;\\'&quot;) %>')"
+                                                                onclick="openPdfViewerModal('<%= destacada.pdf_file %>', '<%= destacada.title.replace(/'/g, "\\'") %>')"
                                                                 title="Clic para ver / leer en pantalla">
                                                                 <% if (destacada.cover_image) { %>
                                                                     <img src="<%= destacada.cover_image %>"
