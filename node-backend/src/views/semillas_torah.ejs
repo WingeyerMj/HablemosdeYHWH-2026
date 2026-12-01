@@ -3528,7 +3528,17 @@
                                                                                         style="background: <%= isAlef ? '#f0f9ff' : '#fffbeb' %>; border: 2px dashed <%= isAlef ? '#38bdf8' : '#f59e0b' %>;">
                                                                                         
                                                                                         <div class="text-center mb-3">
-                                                                                            <% if (isAlef) { %>
+                                                                                            <% if (canto.cover_image) { %>
+                                                                                                <div class="mb-3 d-flex justify-content-center">
+                                                                                                    <img src="<%= canto.cover_image %>"
+                                                                                                        alt="<%= canto.title %>"
+                                                                                                        class="shadow"
+                                                                                                        style="width: 170px; height: 170px; object-fit: cover; border-radius: 18px; border: 4px solid #ffffff; box-shadow: 0 10px 25px rgba(0,0,0,0.16) !important;">
+                                                                                                </div>
+                                                                                                <% if (canto.description) { %>
+                                                                                                    <p class="small text-muted mb-2"><%= canto.description %></p>
+                                                                                                <% } %>
+                                                                                            <% } else if (isAlef) { %>
                                                                                                 <div class="display-6 fw-bold text-primary mb-1" style="font-family: serif;">
                                                                                                     אָלֶף־בֵּית
                                                                                                 </div>
@@ -3599,7 +3609,7 @@
                                                                                         <i class="bi bi-headphones me-1 text-warning"></i> <%= canto.plays_count || 0 %> reproducciones
                                                                                     </span>
                                                                                     <div class="d-flex align-items-center gap-2">
-                                                                                        <a href="<%= canto.audio_url %>" download="<%= canto.title %>.mp3"
+                                                                                        <a href="/musica/download/<%= canto.id %>"
                                                                                             class="btn btn-sm btn-outline-warning text-dark fw-bold rounded-pill px-3 shadow-sm">
                                                                                             <i class="bi bi-download me-1"></i> Descargar Audio (MP3)
                                                                                         </a>

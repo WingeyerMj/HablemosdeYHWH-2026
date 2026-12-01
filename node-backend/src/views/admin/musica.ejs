@@ -288,7 +288,7 @@
 <div class="modal fade" id="createMusicModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content bg-dark text-white border border-secondary">
-            <form action="/admin/musica/create" method="POST" enctype="multipart/form-data">
+            <form action="/admin/musica/create" method="POST" enctype="multipart/form-data" data-music-cover-form="1">
                 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <div class="modal-header border-secondary">
                     <h5 class="modal-title fw-bold">
@@ -364,8 +364,8 @@
 
                         <div class="col-md-6">
                             <label class="form-label fw-semibold text-warning"><i class="bi bi-file-earmark-music me-1"></i> Subir Archivo MP3 / Audio</label>
-                            <input type="file" name="audio_file" accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg,.mp3,.mpeg" class="form-control bg-dark text-white border-secondary">
-                            <div class="form-text text-white-50">Formatos permitidos: MP3, MPEG, WAV, OGG.</div>
+                            <input type="file" name="audio_file" accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,audio/flac,.mp3,.mpeg,.m4a,.wav,.ogg,.flac" class="form-control bg-dark text-white border-secondary">
+                            <div class="form-text text-white-50">MP3, M4A, WAV, OGG, FLAC. Si el archivo ya trae carátula, se detecta sola.</div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">O URL directa del Audio (si no subes archivo)</label>
@@ -402,11 +402,25 @@
                             </div>
                         </div>
 
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold"><i class="bi bi-image me-1"></i> Portada (Opcional)</label>
-                            <input type="file" name="cover_image_file" accept="image/*" class="form-control bg-dark text-white border-secondary">
+                        <div class="col-md-7">
+                            <label class="form-label fw-semibold text-warning"><i class="bi bi-image me-1"></i> Carátula / Portada (Automática o Manual)</label>
+                            <div class="d-flex align-items-center gap-3 p-2 rounded-3 border border-secondary border-opacity-50" style="background: rgba(0,0,0,0.28);">
+                                <div class="rounded-3 overflow-hidden flex-shrink-0 d-flex align-items-center justify-content-center border border-warning border-opacity-50"
+                                     style="width: 72px; height: 72px; background: rgba(212,168,83,0.12);">
+                                    <img src="" alt="Vista previa carátula" class="music-cover-preview-img w-100 h-100 d-none" style="object-fit: cover;">
+                                    <div class="music-cover-preview-fallback text-warning text-center">
+                                        <i class="bi bi-disc fs-2"></i>
+                                    </div>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <input type="file" name="cover_image_file" accept="image/jpeg,image/png,image/webp,image/gif" class="form-control form-control-sm bg-dark text-white border-secondary mb-1">
+                                    <div class="music-cover-preview-status small text-white-50">
+                                        Si el MP3 ya tiene carátula se extrae sola; si subes una imagen aquí, también se incrusta en el MP3.
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <div class="col-md-6 d-flex align-items-end">
+                        <div class="col-md-5 d-flex align-items-end">
                             <div class="form-check form-switch mb-2">
                                 <input class="form-check-input" type="checkbox" name="is_active" value="1" id="createMusicActive" checked>
                                 <label class="form-check-label text-white" for="createMusicActive">Canción publicada / visible en la plataforma</label>
@@ -500,3 +514,4 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 <script src="/assets/js/audio-gain-booster.js"></script>
+<script src="/assets/js/audio-cover-preview.js"></script>

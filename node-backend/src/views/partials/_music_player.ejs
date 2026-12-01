@@ -6,6 +6,7 @@
             title: t.title,
             subtitle: (t.category || 'Alabanza') + ' • ' + (t.artist || 'Hablemos de YHWH'),
             src: t.audio_url,
+            cover: t.cover_image || '',
             gain_db: Number(t.gain_db) || 0
         }))
         : [
@@ -31,9 +32,14 @@
             </div>
         </div>
 
-        <div class="yhwh-music-now-playing">
-            <div class="yhwh-music-track-title" id="yhwhMusicTitle"><%= _tracksFromDb[0] ? _tracksFromDb[0].title : 'El Redil' %></div>
-            <div class="yhwh-music-track-sub" id="yhwhMusicSub">Pista 1 de <%= _tracksFromDb.length %></div>
+        <div class="yhwh-music-now-playing d-flex align-items-center gap-2">
+            <img id="yhwhMusicCoverImg" src="<%= _tracksFromDb[0] && _tracksFromDb[0].cover ? _tracksFromDb[0].cover : '' %>" alt="Carátula"
+                 class="<%= _tracksFromDb[0] && _tracksFromDb[0].cover ? '' : 'd-none' %>"
+                 style="width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex-shrink: 0; border: 1px solid rgba(212,184,149,0.5);">
+            <div class="min-w-0 flex-grow-1">
+                <div class="yhwh-music-track-title" id="yhwhMusicTitle"><%= _tracksFromDb[0] ? _tracksFromDb[0].title : 'El Redil' %></div>
+                <div class="yhwh-music-track-sub" id="yhwhMusicSub">Pista 1 de <%= _tracksFromDb.length %></div>
+            </div>
         </div>
 
         <div class="yhwh-music-progress-wrap">
@@ -365,6 +371,7 @@
     const volumeEl = document.getElementById('yhwhMusicVolume');
     const titleEl = document.getElementById('yhwhMusicTitle');
     const subEl = document.getElementById('yhwhMusicSub');
+    const coverImgEl = document.getElementById('yhwhMusicCoverImg');
     const pillTitleEl = document.getElementById('yhwhMusicPillTitle');
     const pillHintEl = document.getElementById('yhwhMusicPillHint');
     const curTimeEl = document.getElementById('yhwhMusicCurrentTime');
@@ -452,6 +459,14 @@
         }
         if (titleEl) titleEl.textContent = t.title;
         if (subEl) subEl.textContent = 'Pista ' + (currentIndex + 1) + ' de ' + tracks.length + ' • ' + t.subtitle;
+        if (coverImgEl) {
+            if (t.cover) {
+                coverImgEl.src = t.cover;
+                coverImgEl.classList.remove('d-none');
+            } else {
+                coverImgEl.classList.add('d-none');
+            }
+        }
         if (pillTitleEl) pillTitleEl.textContent = t.title;
         if (seekEl) seekEl.value = '0';
         if (curTimeEl) curTimeEl.textContent = '0:00';

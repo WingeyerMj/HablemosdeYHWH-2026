@@ -3730,13 +3730,18 @@ const adminController = {
                 gain_db
             } = req.body;
 
+            let uploadedAudioFile = null;
+            let uploadedCoverFile = null;
+
             if (req.files && req.files.length > 0) {
                 const filesList = Array.isArray(req.files) ? req.files : Object.values(req.files).flat();
                 for (const f of filesList) {
-                    if (f.fieldname === 'audio_file' || (f.mimetype && f.mimetype.startsWith('audio/')) || /\.(mp3|mpeg|wav|ogg)$/i.test(f.originalname || '')) {
+                    if (f.fieldname === 'audio_file' || (f.mimetype && f.mimetype.startsWith('audio/')) || /\.(mp3|mpeg|m4a|wav|ogg|aac|flac)$/i.test(f.originalname || '')) {
                         audio_url = '/uploads/audios/' + f.filename;
+                        uploadedAudioFile = f;
                     } else if (f.fieldname === 'cover_image_file' || (f.mimetype && f.mimetype.startsWith('image/'))) {
                         cover_image = '/uploads/general/' + f.filename;
+                        uploadedCoverFile = f;
                     }
                 }
             }
@@ -3745,12 +3750,33 @@ const adminController = {
                 return res.redirect('/admin/musica?error=' + encodeURIComponent('Debes subir un archivo de audio MP3 o ingresar la URL del audio.'));
             }
 
+            const { extractAndSaveCoverFromAudio, embedCoverIntoMp3 } = require('../utils/audioCover');
+            const cleanTitle = title ? title.trim() : 'Alabanza sin título';
+            const cleanArtist = artist ? artist.trim() : 'Hablemos de YHWH';
+
+            // 1. Si el audio ya trae carátula incrustada y no se subió portada manual, extraerla automáticamente
+            if (uploadedAudioFile && !uploadedCoverFile && (!cover_image || !String(cover_image).trim())) {
+                const generalDir = path.join(__dirname, '../../public/uploads/general');
+                const extracted = await extractAndSaveCoverFromAudio(uploadedAudioFile.path, generalDir);
+                if (extracted) {
+                    cover_image = '/uploads/general/' + extracted.filename;
+                }
+            }
+
+            // 2. Si se subió una portada manual y un MP3, incrustar la carátula dentro del MP3 (ID3v2.3 APIC)
+            if (uploadedAudioFile && uploadedCoverFile) {
+                await embedCoverIntoMp3(uploadedAudioFile.path, uploadedCoverFile.path, {
+                    title: cleanTitle,
+                    artist: cleanArtist
+                });
+            }
+
             const cleanGain = Math.max(0, Math.min(24, Number(gain_db) || 0));
 
             const MusicTrack = require('../models/MusicTrack');
             await MusicTrack.create({
-                title: title ? title.trim() : 'Alabanza sin título',
-                artist: artist ? artist.trim() : 'Hablemos de YHWH',
+                title: cleanTitle,
+                artist: cleanArtist,
                 category: category || 'Alabanza',
                 target_section: target_section || 'general',
                 in_auto_playlist: in_auto_playlist === '1' || in_auto_playlist === true || in_auto_playlist === 'on',
@@ -3817,22 +3843,62 @@ const adminController = {
             let audio_url = req.body.audio_url && req.body.audio_url.trim() ? req.body.audio_url.trim() : existing.audio_url;
             let cover_image = existing_cover_image || existing.cover_image || null;
 
+            let uploadedAudioFile = null;
+            let uploadedCoverFile = null;
+
             if (req.files && req.files.length > 0) {
                 const filesList = Array.isArray(req.files) ? req.files : Object.values(req.files).flat();
                 for (const f of filesList) {
-                    if (f.fieldname === 'audio_file' || (f.mimetype && f.mimetype.startsWith('audio/')) || /\.(mp3|mpeg|wav|ogg)$/i.test(f.originalname || '')) {
+                    if (f.fieldname === 'audio_file' || (f.mimetype && f.mimetype.startsWith('audio/')) || /\.(mp3|mpeg|m4a|wav|ogg|aac|flac)$/i.test(f.originalname || '')) {
                         audio_url = '/uploads/audios/' + f.filename;
+                        uploadedAudioFile = f;
                     } else if (f.fieldname === 'cover_image_file' || (f.mimetype && f.mimetype.startsWith('image/'))) {
                         cover_image = '/uploads/general/' + f.filename;
+                        uploadedCoverFile = f;
                     }
+                }
+            }
+
+            const { extractAndSaveCoverFromAudio, embedCoverIntoMp3 } = require('../utils/audioCover');
+            const cleanTitle = title ? title.trim() : existing.title;
+            const cleanArtist = artist ? artist.trim() : 'Hablemos de YHWH';
+
+            // 1. Si se subió un audio nuevo con carátula incrustada y no se eligió nueva imagen manual (y no tenía portada o reemplazó audio)
+            if (uploadedAudioFile && !uploadedCoverFile && !cover_image) {
+                const generalDir = path.join(__dirname, '../../public/uploads/general');
+                const extracted = await extractAndSaveCoverFromAudio(uploadedAudioFile.path, generalDir);
+                if (extracted) {
+                    cover_image = '/uploads/general/' + extracted.filename;
+                }
+            }
+
+            // 2. Si se subió una nueva portada (o audio nuevo con portada existente), incrustar la carátula dentro del MP3 en disco
+            if (uploadedCoverFile || (uploadedAudioFile && cover_image)) {
+                const fs = require('fs');
+                const resolvePublicDisk = (relUrl) => {
+                    if (!relUrl || /^https?:\/\//i.test(relUrl)) return null;
+                    const cleanRel = String(relUrl).trim().replace(/^\/+/, '').replace(/\.\./g, '');
+                    const candidates = [
+                        path.join(__dirname, '../../public', cleanRel),
+                        path.join(__dirname, '../../../public', cleanRel)
+                    ];
+                    return candidates.find(c => fs.existsSync(c) && fs.statSync(c).isFile()) || null;
+                };
+                const mp3DiskPath = uploadedAudioFile ? uploadedAudioFile.path : resolvePublicDisk(audio_url);
+                const coverDiskPath = uploadedCoverFile ? uploadedCoverFile.path : resolvePublicDisk(cover_image);
+                if (mp3DiskPath && coverDiskPath) {
+                    await embedCoverIntoMp3(mp3DiskPath, coverDiskPath, {
+                        title: cleanTitle,
+                        artist: cleanArtist
+                    });
                 }
             }
 
             const cleanGain = gain_db !== undefined ? Math.max(0, Math.min(24, Number(gain_db) || 0)) : (existing.gain_db || 0);
 
             await MusicTrack.update(id, {
-                title: title ? title.trim() : existing.title,
-                artist: artist ? artist.trim() : 'Hablemos de YHWH',
+                title: cleanTitle,
+                artist: cleanArtist,
                 category: category || 'Alabanza',
                 target_section: target_section || 'general',
                 in_auto_playlist: in_auto_playlist === '1' || in_auto_playlist === true || in_auto_playlist === 'on',
