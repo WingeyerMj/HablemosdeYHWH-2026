@@ -1,0 +1,740 @@
+<!-- Sidebar -->
+<%- include('partials/_sidebar') %>
+
+<main class="col-md-10 main-content">
+    <%
+        const st = status || {};
+        const currentCoverUrl = (st.matchedCover && st.matchedCover.image_url) ? st.matchedCover.image_url : defaultHeroImage;
+        const activeNums = (st.activeParasha && Array.isArray(st.activeParasha.numbers)) ? st.activeParasha.numbers : [];
+        const nextNums = (st.nextParasha && Array.isArray(st.nextParasha.numbers)) ? st.nextParasha.numbers : [];
+
+        const moedConfiguredCount = moedCatalog.filter(m => schedulesByKey['moed:' + m.key]).length;
+        const parashaConfiguredCount = parashotCanonical.filter(p => schedulesByKey['parasha:' + p.num]).length;
+
+        // Ordenar parashot mostrando primero la activa y las siguientes en el ciclo anual
+        const firstActiveNum = activeNums.length > 0 ? activeNums[0] : 1;
+        const parashotOrderedUpcoming = [
+            ...parashotCanonical.filter(p => p.num >= firstActiveNum),
+            ...parashotCanonical.filter(p => p.num < firstActiveNum)
+        ];
+    %>
+
+    <!-- Header -->
+    <div class="page-header d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h1 class="text-white fw-bold mb-1">
+                <i class="bi bi-calendar2-range me-2 text-warning"></i>Portadas Programadas del Home
+            </h1>
+            <p class="text-white-50 mb-0">
+                Programa las imágenes de fondo de la portada principal por <strong>Porciones Semanales (Parashot)</strong> y <strong>Santas Convocaciones (Moedim)</strong>. El cambio se realiza automáticamente al finalizar el Shabat (<strong class="text-warning">Sábado <%= st.switchTimeLabel || '20:00 hs (Argentina)' %></strong>).
+            </p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="/" target="_blank" class="btn btn-outline-light">
+                <i class="bi bi-eye me-1"></i> Ver Portada en Vivo
+            </a>
+            <a href="/admin/sections" class="btn btn-outline-secondary">
+                <i class="bi bi-layout-text-window-reverse me-1"></i> Secciones Home
+            </a>
+        </div>
+    </div>
+
+    <% if (typeof msg !== 'undefined' && msg) { %>
+        <div class="alert alert-success border border-success d-flex align-items-center justify-content-between mb-4">
+            <div><i class="bi bi-check-circle-fill me-2"></i><%= msg %></div>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+        </div>
+    <% } %>
+    <% if (typeof error !== 'undefined' && error) { %>
+        <div class="alert alert-danger border border-danger d-flex align-items-center justify-content-between mb-4">
+            <div><i class="bi bi-exclamation-triangle-fill me-2"></i><%= error %></div>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+        </div>
+    <% } %>
+
+    <!-- PANEL DE ESTADO ACTUAL + CONFIGURACIÓN DE HORARIO -->
+    <div class="glass-panel p-4 rounded-4 border border-warning border-opacity-50 mb-4" style="background: linear-gradient(135deg, rgba(212,168,83,0.10), rgba(15,15,20,0.92));">
+        <div class="row g-4 align-items-center">
+            <!-- Vista previa en vivo de la portada actual -->
+            <div class="col-lg-4">
+                <div class="position-relative rounded-4 overflow-hidden border border-warning border-opacity-50 shadow-lg" style="aspect-ratio: 16/9; background: #000;">
+                    <img src="<%= currentCoverUrl %>" alt="Portada activa en el Home" class="w-100 h-100" style="object-fit: cover;">
+                    <div class="position-absolute top-0 start-0 m-2">
+                        <% if (st.matchedCover) { %>
+                            <span class="badge bg-success shadow-sm px-2 py-1"><i class="bi bi-broadcast me-1"></i>Programada Activa</span>
+                        <% } else { %>
+                            <span class="badge bg-dark bg-opacity-75 border border-secondary text-white-50 px-2 py-1">Portada Base (Secciones Home)</span>
+                        <% } %>
+                    </div>
+                    <div class="position-absolute bottom-0 start-0 end-0 p-2 text-white" style="background: linear-gradient(to top, rgba(0,0,0,0.88), transparent);">
+                        <div class="small fw-bold text-truncate">
+                            <%= st.matchedCover ? st.matchReason : 'Sin portada programada para esta semana (usando portada por defecto)' %>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Información del Calendario Bíblico y Próximo Cambio -->
+            <div class="col-lg-4">
+                <div class="d-flex flex-column gap-2">
+                    <div class="small text-white-50">
+                        <i class="bi bi-clock-fill text-warning me-1"></i>
+                        Hora actual Argentina: <strong class="text-white"><%= st.nowArt ? st.nowArt.isoLocal.slice(0, 16) : '' %> hs (ART)</strong>
+                    </div>
+
+                    <div class="p-2 rounded-3 bg-dark bg-opacity-75 border border-secondary border-opacity-50">
+                        <div class="small text-white-50">Porción semanal en curso:</div>
+                        <div class="fw-bold text-warning fs-5">
+                            <% if (st.activeParasha) { %>
+                                Parashá #<%= st.activeParasha.numberDisplay %> — <%= st.activeParasha.title %>
+                            <% } else { %>
+                                Calendario Lunisolar
+                            <% } %>
+                        </div>
+                        <% if (st.activeMoedim && st.activeMoedim.length > 0) { %>
+                            <div class="mt-1">
+                                <span class="badge bg-danger text-white">
+                                    <i class="bi bi-stars me-1"></i>Moed activo hoy: <%= st.activeMoedim.map(m => m.key).join(', ') %>
+                                </span>
+                            </div>
+                        <% } %>
+                    </div>
+
+                    <div class="p-2 rounded-3 bg-dark bg-opacity-75 border border-info border-opacity-50">
+                        <div class="small text-info fw-semibold">
+                            <i class="bi bi-arrow-repeat me-1"></i>Próximo cambio automático:
+                        </div>
+                        <div class="text-white small fw-bold"><%= st.nextSwitchLabel %></div>
+                        <% if (st.nextParasha) { %>
+                            <div class="small text-white-50">
+                                Pasará a: <strong class="text-warning">Parashá #<%= st.nextParasha.numberDisplay %> — <%= st.nextParasha.title %></strong>
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Configuración de Hora y Activación -->
+            <div class="col-lg-4">
+                <form action="/admin/portadas/settings" method="POST" class="p-3 rounded-3 bg-dark bg-opacity-75 border border-secondary border-opacity-50">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <div class="fw-bold text-warning small mb-2">
+                        <i class="bi bi-sliders me-1"></i>Configuración del Cambio Automático
+                    </div>
+
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" name="enabled" value="1" id="autoCoverEnabledSwitch" <%= st.enabled ? 'checked' : '' %> style="cursor: pointer;">
+                        <label class="form-check-label text-white fw-semibold small" for="autoCoverEnabledSwitch" style="cursor: pointer;">
+                            Cambio automático <%= st.enabled ? 'ACTIVO' : 'PAUSADO' %>
+                        </label>
+                    </div>
+
+                    <div class="row g-2 align-items-end mb-3">
+                        <div class="col-6">
+                            <label class="form-label small text-white-50 mb-1">Hora (Argentina)</label>
+                            <select name="switch_hour" class="form-select form-select-sm bg-dark text-white border-secondary">
+                                <% for (let h = 0; h < 24; h++) { %>
+                                    <option value="<%= h %>" <%= st.switchHour === h ? 'selected' : '' %>><%= String(h).padStart(2, '0') %> hs</option>
+                                <% } %>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small text-white-50 mb-1">Minutos</label>
+                            <select name="switch_minute" class="form-select form-select-sm bg-dark text-white border-secondary">
+                                <% [0, 15, 30, 45].forEach(m => { %>
+                                    <option value="<%= m %>" <%= st.switchMinute === m ? 'selected' : '' %>>:<%= String(m).padStart(2, '0') %></option>
+                                <% }); %>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-warning btn-sm text-dark fw-bold w-100">
+                        <i class="bi bi-save me-1"></i> Guardar Horario
+                    </button>
+                    <div class="small text-white-50 mt-2" style="font-size: 0.72rem;">
+                        Prioridad: 1° Fechas Especiales → 2° Santas Convocaciones (Moedim) → 3° Parashá Semanal → 4° Portada Base.
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- PESTAÑAS PRINCIPALES -->
+    <ul class="nav nav-pills mb-4 gap-2" id="portadasTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link <%= activeTab === 'parashot' ? 'active' : '' %> fw-bold px-4" id="tab-parashot-btn" data-bs-toggle="pill" data-bs-target="#tab-parashot" type="button" role="tab">
+                <i class="bi bi-book me-1"></i> Porciones Semanales (Parashot)
+                <span class="badge bg-dark text-warning ms-1"><%= parashaConfiguredCount %>/54</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link <%= activeTab === 'moedim' ? 'active' : '' %> fw-bold px-4" id="tab-moedim-btn" data-bs-toggle="pill" data-bs-target="#tab-moedim" type="button" role="tab">
+                <i class="bi bi-stars me-1"></i> Santas Convocaciones (Moedim)
+                <span class="badge bg-dark text-warning ms-1"><%= moedConfiguredCount %>/<%= moedCatalog.length %></span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link <%= activeTab === 'especiales' ? 'active' : '' %> fw-bold px-4" id="tab-especiales-btn" data-bs-toggle="pill" data-bs-target="#tab-especiales" type="button" role="tab">
+                <i class="bi bi-calendar-event me-1"></i> Fechas Especiales
+                <span class="badge bg-dark text-info ms-1"><%= customSchedules.length %></span>
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- ============================================================ -->
+        <!-- TAB 1: PORCIONES SEMANALES (54 PARASHOT)                     -->
+        <!-- ============================================================ -->
+        <div class="tab-pane fade <%= activeTab === 'parashot' ? 'show active' : '' %>" id="tab-parashot" role="tabpanel">
+            <!-- Filtros -->
+            <div class="glass-panel p-3 rounded-3 border border-secondary border-opacity-25 mb-4">
+                <div class="row g-2 align-items-center">
+                    <div class="col-md-5">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-dark border-secondary text-white-50"><i class="bi bi-search"></i></span>
+                            <input type="text" id="filterParashaSearch" class="form-control bg-dark text-white border-secondary" placeholder="Buscar por nombre o número (ej: Vayeshev, Miketz, #10)...">
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <select id="filterParashaBook" class="form-select form-select-sm bg-dark text-white border-secondary">
+                            <option value="">Todos los libros (Torá)</option>
+                            <option value="Génesis">Génesis (Bereshit)</option>
+                            <option value="Éxodo">Éxodo (Shemot)</option>
+                            <option value="Levítico">Levítico (Vayikrá)</option>
+                            <option value="Números">Números (Bemidbar)</option>
+                            <option value="Deuteronomio">Deuteronomio (Devarim)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <select id="filterParashaStatus" class="form-select form-select-sm bg-dark text-white border-secondary">
+                            <option value="">Todas (programadas y pendientes)</option>
+                            <option value="configured">Solo con portada programada (<%= parashaConfiguredCount %>)</option>
+                            <option value="missing">Solo sin portada aún</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3" id="parashotCoversGrid">
+                <% parashotOrderedUpcoming.forEach(p => {
+                    const sched = schedulesByKey['parasha:' + p.num] || null;
+                    const dateInfo = parashaDatesMap[p.num] || null;
+                    const isCurrent = activeNums.includes(p.num);
+                    const isNext = nextNums.includes(p.num);
+                    const dbImg = dbParashotImages[String(p.num)] || '';
+                %>
+                    <div class="col-md-6 col-xl-4 parasha-cover-col"
+                         data-search="<%= ('#' + p.num + ' ' + p.title + ' ' + p.book + ' ' + p.ref).toLowerCase() %>"
+                         data-book="<%= p.book %>"
+                         data-configured="<%= sched ? 'configured' : 'missing' %>">
+                        <div class="card h-100 bg-dark text-white rounded-4 overflow-hidden <%= isCurrent ? 'border-success border-2' : (isNext ? 'border-warning border-2' : 'border-secondary border-opacity-50') %>">
+                            <!-- Preview 16:9 -->
+                            <div class="position-relative" style="aspect-ratio: 16/9; background: #121218;">
+                                <% if (sched && sched.image_url) { %>
+                                    <img src="<%= sched.image_url %>" alt="Parashá <%= p.title %>" class="w-100 h-100" style="object-fit: cover; <%= sched.is_active ? '' : 'opacity: 0.45; filter: grayscale(60%);' %>">
+                                <% } else { %>
+                                    <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white-50 p-3 text-center">
+                                        <i class="bi bi-image fs-2 opacity-50 mb-1"></i>
+                                        <small>Sin portada programada</small>
+                                    </div>
+                                <% } %>
+
+                                <div class="position-absolute top-0 start-0 m-2 d-flex flex-wrap gap-1">
+                                    <span class="badge bg-dark bg-opacity-75 border border-warning text-warning fw-bold">#<%= p.num %></span>
+                                    <% if (isCurrent) { %>
+                                        <span class="badge bg-success fw-bold shadow-sm"><i class="bi bi-broadcast me-1"></i>ACTIVA AHORA</span>
+                                    <% } else if (isNext) { %>
+                                        <span class="badge bg-warning text-dark fw-bold shadow-sm"><i class="bi bi-clock-history me-1"></i>PRÓXIMA</span>
+                                    <% } %>
+                                </div>
+
+                                <% if (sched) { %>
+                                    <div class="position-absolute top-0 end-0 m-2">
+                                        <span class="badge <%= sched.is_active ? 'bg-success' : 'bg-secondary' %> shadow-sm">
+                                            <%= sched.is_active ? 'Programada' : 'Pausada' %>
+                                        </span>
+                                    </div>
+                                <% } %>
+                            </div>
+
+                            <div class="card-body p-3 d-flex flex-column justify-content-between">
+                                <div>
+                                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                        <h6 class="fw-bold text-white mb-0"><%= p.title %></h6>
+                                        <span class="badge bg-secondary bg-opacity-25 text-white-50 border border-secondary border-opacity-25" style="font-size: 0.7rem;"><%= p.book %></span>
+                                    </div>
+                                    <div class="small text-white-50 mb-2"><%= p.ref %></div>
+
+                                    <% if (dateInfo) { %>
+                                        <div class="small p-2 rounded-2 mb-2" style="background: rgba(255,255,255,0.04);">
+                                            <div class="text-warning"><i class="bi bi-calendar-check me-1"></i>Cambia: <strong><%= dateInfo.activateLabel %></strong></div>
+                                            <div class="text-white-50" style="font-size: 0.76rem;">Shabat de lectura: <%= dateInfo.shabatLabel %><%= dateInfo.isDouble ? ' (Doble: ' + dateInfo.displayTitle + ')' : '' %></div>
+                                        </div>
+                                    <% } %>
+                                </div>
+
+                                <div class="d-flex flex-wrap gap-1 pt-2 border-top border-secondary border-opacity-25">
+                                    <button type="button"
+                                            class="btn btn-sm <%= sched ? 'btn-outline-warning' : 'btn-warning text-dark fw-bold' %> flex-grow-1 btn-open-cover-modal"
+                                            data-type="parasha"
+                                            data-key="<%= p.num %>"
+                                            data-label="Parashá #<%= p.num %> — <%= p.title %>"
+                                            data-image="<%= sched ? sched.image_url : '' %>"
+                                            data-suggested="<%= dbImg %>"
+                                            data-title-override="<%= sched && sched.title_override ? sched.title_override : '' %>"
+                                            data-subtitle-override="<%= sched && sched.subtitle_override ? sched.subtitle_override : '' %>"
+                                            data-active="<%= sched ? (sched.is_active ? '1' : '0') : '1' %>"
+                                            data-return-tab="parashot">
+                                        <i class="bi <%= sched ? 'bi-pencil-square' : 'bi-cloud-upload-fill' %> me-1"></i>
+                                        <%= sched ? 'Cambiar Portada' : 'Programar Portada' %>
+                                    </button>
+
+                                    <% if (sched) { %>
+                                        <form action="/admin/portadas/toggle/<%= sched.id %>" method="POST" class="d-inline">
+                                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                            <input type="hidden" name="return_tab" value="parashot">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="<%= sched.is_active ? 'Pausar' : 'Activar' %>">
+                                                <i class="bi <%= sched.is_active ? 'bi-pause-fill' : 'bi-play-fill' %>"></i>
+                                            </button>
+                                        </form>
+                                        <form action="/admin/portadas/delete/<%= sched.id %>" method="POST" class="d-inline swal-delete-form"
+                                              data-confirm-title="¿Quitar portada programada?"
+                                              data-confirm-text="Se eliminará la programación de Parashá <%= p.title %>.">
+                                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                            <input type="hidden" name="return_tab" value="parashot">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Quitar">
+                                                <i class="bi bi-trash3"></i>
+                                            </button>
+                                        </form>
+                                    <% } %>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                <% }); %>
+            </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- TAB 2: SANTAS CONVOCACIONES (MOEDIM)                         -->
+        <!-- ============================================================ -->
+        <div class="tab-pane fade <%= activeTab === 'moedim' ? 'show active' : '' %>" id="tab-moedim" role="tabpanel">
+            <div class="alert alert-dark border border-warning border-opacity-50 text-white-50 small mb-4">
+                <i class="bi bi-stars text-warning me-2"></i>
+                Las portadas de <strong class="text-white">Santas Convocaciones (Moedim)</strong> tienen <strong class="text-warning">prioridad automática sobre la Parashá semanal</strong>. Se activan desde la víspera a las <strong class="text-white"><%= st.switchTimeLabel %></strong> hasta el cierre del último día de la convocación, según el calendario lunisolar del sitio.
+            </div>
+
+            <div class="row g-3">
+                <% moedCatalog.forEach(m => {
+                    const sched = schedulesByKey['moed:' + m.key] || null;
+                    const dInfo = moedDatesMap[m.key] || null;
+                    const isActiveNow = dInfo && dInfo.isNow;
+                %>
+                    <div class="col-md-6 col-xl-4">
+                        <div class="card h-100 bg-dark text-white rounded-4 overflow-hidden <%= isActiveNow ? 'border-success border-2' : 'border-secondary border-opacity-50' %>">
+                            <div class="position-relative" style="aspect-ratio: 16/9; background: #14121b;">
+                                <% if (sched && sched.image_url) { %>
+                                    <img src="<%= sched.image_url %>" alt="<%= m.name %>" class="w-100 h-100" style="object-fit: cover; <%= sched.is_active ? '' : 'opacity: 0.45; filter: grayscale(60%);' %>">
+                                <% } else { %>
+                                    <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white-50 p-3 text-center">
+                                        <i class="bi <%= m.icon %> fs-1 mb-1" style="color: <%= m.color %>; opacity: 0.65;"></i>
+                                        <small>Sin portada asignada para este Moed</small>
+                                    </div>
+                                <% } %>
+
+                                <div class="position-absolute top-0 start-0 m-2 d-flex gap-1">
+                                    <span class="badge shadow-sm fw-bold" style="background: <%= m.color %>; color: #fff;">
+                                        <i class="bi <%= m.icon %> me-1"></i>Moed
+                                    </span>
+                                    <% if (isActiveNow) { %>
+                                        <span class="badge bg-success fw-bold shadow-sm"><i class="bi bi-broadcast me-1"></i>EN CURSO</span>
+                                    <% } %>
+                                </div>
+
+                                <% if (sched) { %>
+                                    <div class="position-absolute top-0 end-0 m-2">
+                                        <span class="badge <%= sched.is_active ? 'bg-success' : 'bg-secondary' %> shadow-sm">
+                                            <%= sched.is_active ? 'Programada' : 'Pausada' %>
+                                        </span>
+                                    </div>
+                                <% } %>
+                            </div>
+
+                            <div class="card-body p-3 d-flex flex-column justify-content-between">
+                                <div>
+                                    <h6 class="fw-bold text-white mb-1"><%= m.name %></h6>
+                                    <p class="small text-white-50 mb-2"><%= m.desc %></p>
+
+                                    <% if (dInfo) { %>
+                                        <div class="small p-2 rounded-2 mb-2" style="background: rgba(255,255,255,0.04);">
+                                            <div class="text-warning fw-semibold">
+                                                <i class="bi bi-calendar-event me-1"></i>Próxima fecha: <%= dInfo.rangeLabel %>
+                                            </div>
+                                            <div class="text-white-50" style="font-size: 0.74rem;">
+                                                Comienza en la víspera a las <%= st.switchTimeLabel %>
+                                            </div>
+                                        </div>
+                                    <% } %>
+                                </div>
+
+                                <div class="d-flex flex-wrap gap-1 pt-2 border-top border-secondary border-opacity-25">
+                                    <button type="button"
+                                            class="btn btn-sm <%= sched ? 'btn-outline-warning' : 'btn-warning text-dark fw-bold' %> flex-grow-1 btn-open-cover-modal"
+                                            data-type="moed"
+                                            data-key="<%= m.key %>"
+                                            data-label="<%= m.name %>"
+                                            data-image="<%= sched ? sched.image_url : '' %>"
+                                            data-suggested=""
+                                            data-title-override="<%= sched && sched.title_override ? sched.title_override : '' %>"
+                                            data-subtitle-override="<%= sched && sched.subtitle_override ? sched.subtitle_override : '' %>"
+                                            data-active="<%= sched ? (sched.is_active ? '1' : '0') : '1' %>"
+                                            data-return-tab="moedim">
+                                        <i class="bi <%= sched ? 'bi-pencil-square' : 'bi-cloud-upload-fill' %> me-1"></i>
+                                        <%= sched ? 'Cambiar Portada' : 'Programar Portada' %>
+                                    </button>
+
+                                    <% if (sched) { %>
+                                        <form action="/admin/portadas/toggle/<%= sched.id %>" method="POST" class="d-inline">
+                                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                            <input type="hidden" name="return_tab" value="moedim">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="<%= sched.is_active ? 'Pausar' : 'Activar' %>">
+                                                <i class="bi <%= sched.is_active ? 'bi-pause-fill' : 'bi-play-fill' %>"></i>
+                                            </button>
+                                        </form>
+                                        <form action="/admin/portadas/delete/<%= sched.id %>" method="POST" class="d-inline swal-delete-form"
+                                              data-confirm-title="¿Quitar portada del Moed?"
+                                              data-confirm-text="Se eliminará la portada programada de <%= m.name %>.">
+                                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                            <input type="hidden" name="return_tab" value="moedim">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Quitar">
+                                                <i class="bi bi-trash3"></i>
+                                            </button>
+                                        </form>
+                                    <% } %>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                <% }); %>
+            </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- TAB 3: FECHAS ESPECIALES PERSONALIZADAS                      -->
+        <!-- ============================================================ -->
+        <div class="tab-pane fade <%= activeTab === 'especiales' ? 'show active' : '' %>" id="tab-especiales" role="tabpanel">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <p class="text-white-50 small mb-0">
+                    Usa esta sección para programar portadas en fechas y horarios exactos (ej: eventos especiales, vigilias o campañas). Tienen prioridad sobre Parashot y Moedim durante el rango elegido.
+                </p>
+                <button type="button"
+                        class="btn btn-warning text-dark fw-bold btn-open-cover-modal"
+                        data-type="custom"
+                        data-key=""
+                        data-label=""
+                        data-image=""
+                        data-suggested=""
+                        data-title-override=""
+                        data-subtitle-override=""
+                        data-start-at=""
+                        data-end-at=""
+                        data-active="1"
+                        data-return-tab="especiales">
+                    <i class="bi bi-plus-circle-fill me-1"></i> Nueva Portada por Fecha
+                </button>
+            </div>
+
+            <% if (customSchedules.length === 0) { %>
+                <div class="glass-panel p-5 rounded-4 border border-secondary border-opacity-25 text-center text-white-50">
+                    <i class="bi bi-calendar2-plus fs-1 d-block mb-2 opacity-50"></i>
+                    No hay portadas especiales programadas por fecha personalizada todavía.
+                </div>
+            <% } else { %>
+                <div class="row g-3">
+                    <% customSchedules.forEach(c => { %>
+                        <div class="col-md-6 col-xl-4">
+                            <div class="card h-100 bg-dark text-white rounded-4 border-secondary overflow-hidden">
+                                <div class="position-relative" style="aspect-ratio: 16/9; background: #111;">
+                                    <img src="<%= c.image_url %>" alt="<%= c.label %>" class="w-100 h-100" style="object-fit: cover; <%= c.is_active ? '' : 'opacity: 0.45;' %>">
+                                    <div class="position-absolute top-0 end-0 m-2">
+                                        <span class="badge <%= c.is_active ? 'bg-success' : 'bg-secondary' %>"><%= c.is_active ? 'Activa' : 'Pausada' %></span>
+                                    </div>
+                                </div>
+                                <div class="card-body p-3 d-flex flex-column justify-content-between">
+                                    <div>
+                                        <h6 class="fw-bold text-white mb-1"><%= c.label %></h6>
+                                        <div class="small text-warning mb-2">
+                                            <i class="bi bi-clock me-1"></i>Desde: <%= (c.start_at || '').replace('T', ' ') %> hs (ART)<br>
+                                            <i class="bi bi-clock-history me-1"></i>Hasta: <%= (c.end_at || '').replace('T', ' ') %> hs (ART)
+                                        </div>
+                                    </div>
+                                    <div class="d-flex gap-1 pt-2 border-top border-secondary border-opacity-25">
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-warning flex-grow-1 btn-open-cover-modal"
+                                                data-type="custom"
+                                                data-key="<%= c.trigger_key %>"
+                                                data-label="<%= c.label %>"
+                                                data-image="<%= c.image_url %>"
+                                                data-suggested=""
+                                                data-title-override="<%= c.title_override || '' %>"
+                                                data-subtitle-override="<%= c.subtitle_override || '' %>"
+                                                data-start-at="<%= c.start_at || '' %>"
+                                                data-end-at="<%= c.end_at || '' %>"
+                                                data-active="<%= c.is_active ? '1' : '0' %>"
+                                                data-return-tab="especiales">
+                                            <i class="bi bi-pencil-square me-1"></i> Editar
+                                        </button>
+                                        <form action="/admin/portadas/toggle/<%= c.id %>" method="POST" class="d-inline">
+                                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                            <input type="hidden" name="return_tab" value="especiales">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                                <i class="bi <%= c.is_active ? 'bi-pause-fill' : 'bi-play-fill' %>"></i>
+                                            </button>
+                                        </form>
+                                        <form action="/admin/portadas/delete/<%= c.id %>" method="POST" class="d-inline swal-delete-form"
+                                              data-confirm-title="¿Eliminar portada especial?"
+                                              data-confirm-text="Se eliminará '<%= c.label %>'.">
+                                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                            <input type="hidden" name="return_tab" value="especiales">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-trash3"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    <% }); %>
+                </div>
+            <% } %>
+        </div>
+    </div>
+</main>
+
+<!-- MODAL REUTILIZABLE PARA PROGRAMAR / EDITAR UNA PORTADA -->
+<div class="modal fade" id="editHeroCoverModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content bg-dark text-white border border-warning border-opacity-50">
+            <form action="/admin/portadas/save" method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="trigger_type" id="modalTriggerType">
+                <input type="hidden" name="trigger_key" id="modalTriggerKey">
+                <input type="hidden" name="existing_image_url" id="modalExistingImage">
+                <input type="hidden" name="return_tab" id="modalReturnTab">
+
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title fw-bold text-warning" id="modalCoverTitle">
+                        <i class="bi bi-image me-2"></i>Programar Portada
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label fw-bold text-white">Nombre / Motivo de la Portada</label>
+                            <input type="text" name="label" id="modalCoverLabel" class="form-control bg-dark text-white border-secondary" required>
+                        </div>
+
+                        <!-- Rango de fechas solo para tipo custom -->
+                        <div class="col-12 d-none" id="modalCustomDatesWrap">
+                            <div class="row g-2 p-3 rounded-3 border border-info border-opacity-50" style="background: rgba(56,189,248,0.08);">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-info">Inicio (Hora Argentina)</label>
+                                    <input type="datetime-local" name="start_at" id="modalStartAt" class="form-control bg-dark text-white border-secondary">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-info">Fin (Hora Argentina)</label>
+                                    <input type="datetime-local" name="end_at" id="modalEndAt" class="form-control bg-dark text-white border-secondary">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Vista previa grande 16:9 -->
+                        <div class="col-12">
+                            <div class="position-relative rounded-4 overflow-hidden border border-secondary shadow" style="aspect-ratio: 16/9; max-height: 260px; width: 100%; background: #101015;">
+                                <img id="modalCoverPreviewImg" src="" alt="Vista previa" class="w-100 h-100 d-none" style="object-fit: cover;">
+                                <div id="modalCoverPreviewEmpty" class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white-50">
+                                    <i class="bi bi-cloud-arrow-up fs-1 mb-1 opacity-50"></i>
+                                    <small>Selecciona una imagen panorámica (16:9 recomendada, ej: 1920×1080)</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-warning"><i class="bi bi-upload me-1"></i>Subir Imagen de Portada</label>
+                            <input type="file" name="cover_image_file" id="modalCoverFileInput" accept="image/jpeg,image/png,image/webp,image/gif" class="form-control bg-dark text-white border-secondary">
+                            <div class="form-text text-white-50">JPG, PNG o WebP en formato horizontal.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-white">O usar URL / Ruta de imagen</label>
+                            <input type="text" name="image_url" id="modalImageUrlInput" class="form-control bg-dark text-white border-secondary" placeholder="/uploads/... o /assets/...">
+                            <div id="modalSuggestedWrap" class="mt-2 d-none">
+                                <button type="button" id="btnUseSuggestedParashaImg" class="btn btn-sm btn-outline-warning rounded-pill">
+                                    <i class="bi bi-magic me-1"></i> Usar imagen actual de esta Parashá
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label small text-white-50">Título personalizado en Hero (Opcional)</label>
+                            <input type="text" name="title_override" id="modalTitleOverride" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Dejar vacío para mantener 'Hablemos de YHWH'">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small text-white-50">Subtítulo personalizado en Hero (Opcional)</label>
+                            <input type="text" name="subtitle_override" id="modalSubtitleOverride" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Dejar vacío para mantener el subtítulo actual">
+                        </div>
+
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="is_active" value="1" id="modalIsActive" checked>
+                                <label class="form-check-label text-white fw-semibold" for="modalIsActive">Portada activa para cambio automático</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-warning text-dark fw-bold px-4">
+                        <i class="bi bi-check-circle-fill me-1"></i> Guardar Portada Programada
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // 1. Filtros de la pestaña Parashot
+    const searchEl = document.getElementById('filterParashaSearch');
+    const bookEl = document.getElementById('filterParashaBook');
+    const statusEl = document.getElementById('filterParashaStatus');
+    const cols = document.querySelectorAll('.parasha-cover-col');
+
+    function filterParashot() {
+        const q = (searchEl ? searchEl.value : '').trim().toLowerCase();
+        const b = bookEl ? bookEl.value : '';
+        const st = statusEl ? statusEl.value : '';
+        cols.forEach(col => {
+            const hay = col.dataset.search || '';
+            const book = col.dataset.book || '';
+            const cfg = col.dataset.configured || '';
+            const show = (!q || hay.includes(q)) && (!b || book === b) && (!st || cfg === st);
+            col.style.display = show ? '' : 'none';
+        });
+    }
+    if (searchEl) searchEl.addEventListener('input', filterParashot);
+    if (bookEl) bookEl.addEventListener('change', filterParashot);
+    if (statusEl) statusEl.addEventListener('change', filterParashot);
+
+    // 2. Modal reutilizable para programar/editar portada
+    const modalEl = document.getElementById('editHeroCoverModal');
+    const bsModal = modalEl && window.bootstrap ? new bootstrap.Modal(modalEl) : null;
+
+    const fType = document.getElementById('modalTriggerType');
+    const fKey = document.getElementById('modalTriggerKey');
+    const fExisting = document.getElementById('modalExistingImage');
+    const fReturnTab = document.getElementById('modalReturnTab');
+    const fLabel = document.getElementById('modalCoverLabel');
+    const fUrl = document.getElementById('modalImageUrlInput');
+    const fFile = document.getElementById('modalCoverFileInput');
+    const fTitleOvr = document.getElementById('modalTitleOverride');
+    const fSubOvr = document.getElementById('modalSubtitleOverride');
+    const fActive = document.getElementById('modalIsActive');
+    const fStart = document.getElementById('modalStartAt');
+    const fEnd = document.getElementById('modalEndAt');
+    const customDatesWrap = document.getElementById('modalCustomDatesWrap');
+    const modalTitle = document.getElementById('modalCoverTitle');
+    const previewImg = document.getElementById('modalCoverPreviewImg');
+    const previewEmpty = document.getElementById('modalCoverPreviewEmpty');
+    const suggestedWrap = document.getElementById('modalSuggestedWrap');
+    const btnSuggested = document.getElementById('btnUseSuggestedParashaImg');
+
+    let currentSuggested = '';
+
+    function setModalPreview(url) {
+        if (url) {
+            previewImg.src = url;
+            previewImg.classList.remove('d-none');
+            previewEmpty.classList.add('d-none');
+        } else {
+            previewImg.src = '';
+            previewImg.classList.add('d-none');
+            previewEmpty.classList.remove('d-none');
+        }
+    }
+
+    document.querySelectorAll('.btn-open-cover-modal').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const type = btn.dataset.type || 'parasha';
+            const key = btn.dataset.key || '';
+            const label = btn.dataset.label || '';
+            const img = btn.dataset.image || '';
+            currentSuggested = btn.dataset.suggested || '';
+
+            fType.value = type;
+            fKey.value = key;
+            fExisting.value = img;
+            fReturnTab.value = btn.dataset.returnTab || 'parashot';
+            fLabel.value = label;
+            fUrl.value = img;
+            fFile.value = '';
+            fTitleOvr.value = btn.dataset.titleOverride || '';
+            fSubOvr.value = btn.dataset.subtitleOverride || '';
+            fActive.checked = btn.dataset.active !== '0';
+
+            if (type === 'custom') {
+                customDatesWrap.classList.remove('d-none');
+                fStart.required = true;
+                fEnd.required = true;
+                fStart.value = (btn.dataset.startAt || '').replace(' ', 'T').slice(0, 16);
+                fEnd.value = (btn.dataset.endAt || '').replace(' ', 'T').slice(0, 16);
+                modalTitle.innerHTML = '<i class="bi bi-calendar-event me-2"></i>Programar Portada por Fecha Especial';
+            } else {
+                customDatesWrap.classList.add('d-none');
+                fStart.required = false;
+                fEnd.required = false;
+                fStart.value = '';
+                fEnd.value = '';
+                modalTitle.innerHTML = '<i class="bi bi-image me-2"></i>' + (label || 'Programar Portada');
+            }
+
+            if (currentSuggested) {
+                suggestedWrap.classList.remove('d-none');
+            } else {
+                suggestedWrap.classList.add('d-none');
+            }
+
+            setModalPreview(img);
+            if (bsModal) bsModal.show();
+        });
+    });
+
+    if (fFile) {
+        fFile.addEventListener('change', function () {
+            const file = this.files && this.files[0];
+            if (!file) return;
+            setModalPreview(URL.createObjectURL(file));
+        });
+    }
+
+    if (fUrl) {
+        fUrl.addEventListener('input', function () {
+            const val = this.value.trim();
+            if (val) setModalPreview(val);
+        });
+    }
+
+    if (btnSuggested) {
+        btnSuggested.addEventListener('click', () => {
+            if (!currentSuggested) return;
+            fUrl.value = currentSuggested;
+            fFile.value = '';
+            setModalPreview(currentSuggested);
+        });
+    }
+});
+</script>

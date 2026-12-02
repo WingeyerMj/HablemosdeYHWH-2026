@@ -4176,6 +4176,200 @@ const adminController = {
             console.error('Error deleteReunionShabatNinos:', error);
             res.redirect('/admin/reuniones-shabat-ninos?error=' + encodeURIComponent(error.message));
         }
+    },
+
+    // =========================================================================
+    // PORTADAS PROGRAMADAS DEL HOME (Parashot Semanales & Moedim)
+    // =========================================================================
+    portadasPage: async (req, res) => {
+        try {
+            const HeroCoverSchedule = require('../models/HeroCoverSchedule');
+            const Parasha = require('../models/Parasha');
+            const {
+                MOED_CATALOG,
+                loadCalendarCore,
+                getNextMoedDatesMap,
+                getNextParashaDatesMap,
+                resolveActiveHeroCover
+            } = require('../utils/heroCoverScheduler');
+
+            const status = await resolveActiveHeroCover(new Date(), { bypassCache: true });
+            const allSchedules = await HeroCoverSchedule.getAll();
+            const { PARASHOT_CANONICAL } = loadCalendarCore();
+            const moedDatesMap = getNextMoedDatesMap(new Date(), status.switchHour, status.switchMinute);
+            const parashaDatesMap = getNextParashaDatesMap(new Date(), status.switchHour, status.switchMinute);
+
+            // Cargar imágenes existentes de parashot para ofrecer botón "Usar imagen de la Parashá"
+            let dbParashotImages = {};
+            try {
+                const dbParashot = await Parasha.getAllAsc();
+                dbParashot.forEach(p => {
+                    if (p.parasha_number && p.image_url) {
+                        dbParashotImages[String(p.parasha_number)] = p.image_url;
+                    }
+                });
+            } catch (e) {}
+
+            // Portada actual por defecto del Hero en home_section_hero
+            let defaultHeroImage = '/assets/img/hero-bg.png';
+            try {
+                const [heroRows] = await db.query('SELECT image_url FROM home_section_hero LIMIT 1');
+                if (heroRows && heroRows[0] && heroRows[0].image_url) {
+                    defaultHeroImage = heroRows[0].image_url;
+                }
+            } catch (e) {}
+
+            const schedulesByKey = {};
+            const customSchedules = [];
+            allSchedules.forEach(s => {
+                if (s.trigger_type === 'custom') {
+                    customSchedules.push(s);
+                } else {
+                    schedulesByKey[`${s.trigger_type}:${s.trigger_key}`] = s;
+                }
+            });
+
+            res.render('admin/portadas', {
+                layout: 'admin/layout',
+                activePage: 'portadas',
+                status,
+                moedCatalog: MOED_CATALOG,
+                moedDatesMap,
+                parashotCanonical: PARASHOT_CANONICAL,
+                parashaDatesMap,
+                dbParashotImages,
+                schedulesByKey,
+                customSchedules,
+                defaultHeroImage,
+                activeTab: req.query.tab || 'parashot',
+                msg: req.query.msg || null,
+                error: req.query.error || null
+            });
+        } catch (error) {
+            console.error('Error portadasPage:', error);
+            res.status(500).send('Error cargando Portadas Programadas: ' + error.message);
+        }
+    },
+
+    updatePortadasSettings: async (req, res) => {
+        try {
+            const { enabled, switch_hour, switch_minute } = req.body;
+            const hour = Math.max(0, Math.min(23, parseInt(switch_hour, 10) || 20));
+            const minute = Math.max(0, Math.min(59, parseInt(switch_minute, 10) || 0));
+            const isEnabled = enabled === '1' || enabled === 'on' || enabled === true;
+
+            await SiteSettings.set('hero_auto_cover_enabled', isEnabled ? '1' : '0');
+            await SiteSettings.set('hero_cover_switch_hour_art', String(hour));
+            await SiteSettings.set('hero_cover_switch_minute_art', String(minute));
+
+            const { invalidateCache } = require('../utils/heroCoverScheduler');
+            invalidateCache();
+
+            res.redirect('/admin/portadas?msg=' + encodeURIComponent(`Configuración guardada: cambio automático ${isEnabled ? 'ACTIVO' : 'PAUSADO'} a las ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')} hs (Argentina).`));
+        } catch (error) {
+            console.error('Error updatePortadasSettings:', error);
+            res.redirect('/admin/portadas?error=' + encodeURIComponent(error.message));
+        }
+    },
+
+    saveHeroCover: async (req, res) => {
+        try {
+            const HeroCoverSchedule = require('../models/HeroCoverSchedule');
+            const { invalidateCache } = require('../utils/heroCoverScheduler');
+
+            let {
+                trigger_type,
+                trigger_key,
+                label,
+                image_url,
+                existing_image_url,
+                title_override,
+                subtitle_override,
+                start_at,
+                end_at,
+                priority,
+                is_active,
+                return_tab
+            } = req.body;
+
+            const allowedTypes = ['parasha', 'moed', 'custom'];
+            if (!allowedTypes.includes(trigger_type)) {
+                return res.redirect('/admin/portadas?error=' + encodeURIComponent('Tipo de programación no válido.'));
+            }
+
+            if (req.files && req.files.length > 0) {
+                const filesList = Array.isArray(req.files) ? req.files : Object.values(req.files).flat();
+                for (const f of filesList) {
+                    if (f.fieldname === 'cover_image_file' || (f.mimetype && f.mimetype.startsWith('image/'))) {
+                        image_url = '/uploads/general/' + f.filename;
+                        break;
+                    }
+                }
+            }
+
+            const finalImage = (image_url && image_url.trim()) ? image_url.trim() : (existing_image_url && existing_image_url.trim() ? existing_image_url.trim() : '');
+            if (!finalImage) {
+                return res.redirect('/admin/portadas?tab=' + encodeURIComponent(return_tab || 'parashot') + '&error=' + encodeURIComponent('Debes subir una imagen de portada o indicar una ruta de imagen.'));
+            }
+
+            if (trigger_type === 'custom') {
+                if (!trigger_key || !trigger_key.trim()) {
+                    trigger_key = 'custom-' + Date.now();
+                }
+                if (!start_at || !end_at) {
+                    return res.redirect('/admin/portadas?tab=especiales&error=' + encodeURIComponent('Debes indicar fecha/hora de inicio y fin para una portada especial.'));
+                }
+            }
+
+            await HeroCoverSchedule.upsert({
+                trigger_type,
+                trigger_key: String(trigger_key).trim(),
+                label: (label && label.trim()) ? label.trim() : `${trigger_type} ${trigger_key}`,
+                image_url: finalImage,
+                title_override: title_override ? title_override.trim() : null,
+                subtitle_override: subtitle_override ? subtitle_override.trim() : null,
+                start_at: trigger_type === 'custom' ? String(start_at).trim() : null,
+                end_at: trigger_type === 'custom' ? String(end_at).trim() : null,
+                priority: priority !== undefined && priority !== '' ? parseInt(priority, 10) : (trigger_type === 'custom' ? 10 : 0),
+                is_active: is_active === '1' || is_active === true || is_active === 'on'
+            });
+
+            invalidateCache();
+
+            const tabTarget = return_tab || (trigger_type === 'moed' ? 'moedim' : (trigger_type === 'custom' ? 'especiales' : 'parashot'));
+            res.redirect('/admin/portadas?tab=' + encodeURIComponent(tabTarget) + '&msg=' + encodeURIComponent(`Portada guardada para "${label || trigger_key}".`));
+        } catch (error) {
+            console.error('Error saveHeroCover:', error);
+            res.redirect('/admin/portadas?error=' + encodeURIComponent(error.message));
+        }
+    },
+
+    toggleHeroCover: async (req, res) => {
+        try {
+            const HeroCoverSchedule = require('../models/HeroCoverSchedule');
+            const { invalidateCache } = require('../utils/heroCoverScheduler');
+            await HeroCoverSchedule.toggleActive(req.params.id);
+            invalidateCache();
+            const tab = req.body.return_tab || req.query.tab || 'parashot';
+            res.redirect('/admin/portadas?tab=' + encodeURIComponent(tab) + '&msg=' + encodeURIComponent('Estado de la portada actualizado.'));
+        } catch (error) {
+            console.error('Error toggleHeroCover:', error);
+            res.redirect('/admin/portadas?error=' + encodeURIComponent(error.message));
+        }
+    },
+
+    deleteHeroCover: async (req, res) => {
+        try {
+            const HeroCoverSchedule = require('../models/HeroCoverSchedule');
+            const { invalidateCache } = require('../utils/heroCoverScheduler');
+            await HeroCoverSchedule.delete(req.params.id);
+            invalidateCache();
+            const tab = req.body.return_tab || req.query.tab || 'parashot';
+            res.redirect('/admin/portadas?tab=' + encodeURIComponent(tab) + '&msg=' + encodeURIComponent('Portada programada eliminada.'));
+        } catch (error) {
+            console.error('Error deleteHeroCover:', error);
+            res.redirect('/admin/portadas?error=' + encodeURIComponent(error.message));
+        }
     }
 };
 

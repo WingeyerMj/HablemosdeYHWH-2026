@@ -63,6 +63,7 @@ router.use(async (req, res, next) => {
         else if (path.includes('/aliyot')) res.locals.activePage = 'aliyot';
         else if (path.includes('/dynamic-sections')) res.locals.activePage = 'dynamic-sections';
         else if (path.includes('/sections')) res.locals.activePage = 'sections';
+        else if (path.includes('/portadas')) res.locals.activePage = 'portadas';
         else if (path.includes('/entity/footer_links')) res.locals.activePage = 'footer';
         else if (path.includes('/settings')) res.locals.activePage = 'settings';
         else if (path.includes('/users')) res.locals.activePage = 'users';
@@ -324,6 +325,13 @@ router.get('/reuniones-shabat-ninos/edit/:id', isAuthenticated, adminController.
 router.post('/reuniones-shabat-ninos/update', isAuthenticated, upload.any(), adminController.updateReunionShabatNinos);
 router.post('/reuniones-shabat-ninos/toggle/:id', isAuthenticated, adminController.toggleReunionShabatNinos);
 router.post('/reuniones-shabat-ninos/delete/:id', isAuthenticated, adminController.deleteReunionShabatNinos);
+
+// Portadas Programadas del Home (Parashot Semanales & Moedim)
+router.get('/portadas', isAuthenticated, isAdmin, adminController.portadasPage);
+router.post('/portadas/settings', isAuthenticated, isAdmin, adminController.updatePortadasSettings);
+router.post('/portadas/save', isAuthenticated, isAdmin, upload.any(), adminController.saveHeroCover);
+router.post('/portadas/toggle/:id', isAuthenticated, isAdmin, adminController.toggleHeroCover);
+router.post('/portadas/delete/:id', isAuthenticated, isAdmin, adminController.deleteHeroCover);
 
 module.exports = router;
 

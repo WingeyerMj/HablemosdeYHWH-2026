@@ -1,7 +1,7 @@
 <!-- Sidebar -->
 <nav class="sidebar" id="adminSidebar">
     <% 
-        const isEstructura = (typeof activePage !== 'undefined' && ['dynamic-sections', 'sections'].includes(activePage));
+        const isEstructura = (typeof activePage !== 'undefined' && ['dynamic-sections', 'sections', 'portadas'].includes(activePage));
         const isAdmin = (typeof activePage !== 'undefined' && ['ciclos-tora', 'pwa-installations', 'torah-viviente-descargas', 'footer', 'settings', 'users'].includes(activePage));
         const isContenido = !isEstructura && !isAdmin;
     %>
@@ -83,6 +83,7 @@
                 <div class="sidebar-accordion-content">
                     <a href="/admin/dynamic-sections" class="<%= (typeof activePage !== 'undefined' && activePage === 'dynamic-sections') ? 'active' : '' %>"><i class="bi bi-puzzle"></i> Mis Secciones</a>
                     <a href="/admin/sections" class="<%= (typeof activePage !== 'undefined' && activePage === 'sections') ? 'active' : '' %>"><i class="bi bi-layout-text-window-reverse"></i> Secciones Home</a>
+                    <a href="/admin/portadas" class="<%= (typeof activePage !== 'undefined' && activePage === 'portadas') ? 'active' : '' %>"><i class="bi bi-calendar2-range text-warning"></i> Portadas Programadas</a>
                 </div>
             </div>
         </div>

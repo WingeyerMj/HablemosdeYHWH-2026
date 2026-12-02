@@ -50,6 +50,23 @@ const homeController = {
                     }
                 }
 
+                // 1b. Aplicar Portada Programada del Hero (Moedim / Santas Convocaciones y Parashá Semanal - Sáb 20:00 hs ART)
+                try {
+                    const { resolveActiveHeroCover } = require('../utils/heroCoverScheduler');
+                    const heroSchedule = await resolveActiveHeroCover();
+                    if (heroSchedule && heroSchedule.matchedCover && heroSchedule.matchedCover.image_url) {
+                        if (!sectionsObj.Hero) sectionsObj.Hero = {};
+                        sectionsObj.Hero = {
+                            ...sectionsObj.Hero,
+                            image_url: heroSchedule.matchedCover.image_url,
+                            title: heroSchedule.matchedCover.title_override || sectionsObj.Hero.title,
+                            subtitle: heroSchedule.matchedCover.subtitle_override || sectionsObj.Hero.subtitle
+                        };
+                    }
+                } catch (schedErr) {
+                    console.warn('⚠️ Aviso resolver portada programada Hero:', schedErr.message);
+                }
+
                 // 2. Cargar otros datos dinámicos
                 allDynamicSections = await DynamicSection.getAll();
                 latestParashot = await Parasha.getLatest(8);
