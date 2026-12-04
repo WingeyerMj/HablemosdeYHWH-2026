@@ -194,6 +194,13 @@ const adminController = {
                 console.warn('Aviso parashotInfantiles en dashboard:', e.message);
             }
 
+            const defaultSemillasCover = '/assets/img/pagina/semillas_torah_banner.png';
+            const storedSemillasCover = (res.locals.siteSettings && res.locals.siteSettings.semillas_home_cover)
+                ? String(res.locals.siteSettings.semillas_home_cover).trim()
+                : '';
+            const semillasHomeCover = storedSemillasCover || defaultSemillasCover;
+            const semillasHomeCoverIsCustom = Boolean(storedSemillasCover && storedSemillasCover !== defaultSemillasCover);
+
             res.render('admin/dashboard', {
                 layout: 'admin/layout',
                 parashot,
@@ -207,6 +214,8 @@ const adminController = {
                 semillas,
                 semillasShorts: typeof semillasShorts !== 'undefined' ? semillasShorts : [],
                 semillasArticulos: typeof semillasArticulos !== 'undefined' ? semillasArticulos : [],
+                semillasHomeCover,
+                semillasHomeCoverIsCustom,
                 team,
                 testimonials,
                 pricing,
@@ -1040,6 +1049,54 @@ const adminController = {
         } catch (error) {
             console.error('Error deleteSemillas:', error);
             res.redirect('/admin/dashboard#pills-semillas');
+        }
+    },
+
+    updateSemillasPortada: async (req, res) => {
+        try {
+            let newCoverUrl = '';
+            if (req.file) {
+                newCoverUrl = '/uploads/semillas/' + req.file.filename;
+            } else if (req.body.cover_image_url && String(req.body.cover_image_url).trim()) {
+                const candidate = String(req.body.cover_image_url).trim();
+                if (/^(\/|https?:\/\/)/i.test(candidate)) {
+                    newCoverUrl = candidate;
+                } else {
+                    return res.redirect('/admin/dashboard?error=' + encodeURIComponent('La URL de la imagen debe comenzar con https:// o /.') + '#admin-semillas-portada');
+                }
+            }
+
+            if (!newCoverUrl) {
+                return res.redirect('/admin/dashboard?error=' + encodeURIComponent('Por favor selecciona una imagen desde tu dispositivo o ingresa una URL válida.') + '#admin-semillas-portada');
+            }
+
+            const [existingRows] = await db.query('SELECT id FROM site_settings WHERE setting_key = ?', ['semillas_home_cover']);
+            if (existingRows.length > 0) {
+                await SiteSettings.set('semillas_home_cover', newCoverUrl);
+            } else {
+                await SiteSettings.create({
+                    setting_key: 'semillas_home_cover',
+                    setting_value: newCoverUrl,
+                    setting_type: 'text',
+                    setting_group: 'semillas',
+                    label: 'Portada Semillas de Torah (Inicio)'
+                });
+            }
+
+            res.redirect('/admin/dashboard?msg=' + encodeURIComponent('¡Portada de Semillas de Torah actualizada correctamente!') + '#admin-semillas-portada');
+        } catch (error) {
+            console.error('Error updateSemillasPortada:', error);
+            res.redirect('/admin/dashboard?error=' + encodeURIComponent('No se pudo actualizar la portada: ' + error.message) + '#admin-semillas-portada');
+        }
+    },
+
+    resetSemillasPortada: async (req, res) => {
+        try {
+            await SiteSettings.delete('semillas_home_cover');
+            res.redirect('/admin/dashboard?msg=' + encodeURIComponent('Se restauró la portada original de Semillas de Torah.') + '#admin-semillas-portada');
+        } catch (error) {
+            console.error('Error resetSemillasPortada:', error);
+            res.redirect('/admin/dashboard?error=' + encodeURIComponent('No se pudo restaurar la portada: ' + error.message) + '#admin-semillas-portada');
         }
     },
 

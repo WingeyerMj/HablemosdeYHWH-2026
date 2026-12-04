@@ -98,8 +98,9 @@
                                         style="border-radius: 24px; overflow: hidden; background: #000; border: 4px solid #fff;">
                                         <div class="position-relative"
                                             style="width: 100%; aspect-ratio: 16/9; max-height: 420px; background: #000; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+                                            <% const semillasBannerUrl = (typeof siteSettings !== 'undefined' && siteSettings && siteSettings.semillas_home_cover) ? siteSettings.semillas_home_cover : '/assets/img/pagina/semillas_torah_banner.png'; %>
                                             <video id="semillasIntroVideo" src="/assets/video/semillas_torah_intro.mp4"
-                                                poster="/assets/img/pagina/semillas_torah_banner.png"
+                                                poster="<%= semillasBannerUrl %>"
                                                 class="w-100 h-100" style="object-fit: contain; background: #000;"
                                                 controls autoplay muted loop playsinline preload="auto">
                                                 <source src="/assets/video/semillas_torah_intro.mp4" type="video/mp4">
@@ -2779,7 +2780,7 @@
                                                                                                 <div class="short-media-target w-100 h-100" id="shortMedia_<%= short.id %>"></div>
                                                                                             </div>
 
-                                                                                            <img src="<%= short.thumbnail_url || '/assets/img/pagina/semillas_torah_banner.png' %>"
+                                                                                            <img src="<%= short.thumbnail_url || ((typeof siteSettings !== 'undefined' && siteSettings && siteSettings.semillas_home_cover) ? siteSettings.semillas_home_cover : '/assets/img/pagina/semillas_torah_banner.png') %>"
                                                                                                 alt="<%= short.title %>"
                                                                                                 class="short-thumb w-100 h-100"
                                                                                                 style="object-fit: cover; transition: transform 0.5s ease;">
@@ -3064,7 +3065,7 @@
                                                                                                 <div class="short-media-target w-100 h-100" id="shortMedia_<%= short.id %>"></div>
                                                                                             </div>
 
-                                                                                            <img src="<%= short.thumbnail_url || '/assets/img/pagina/semillas_torah_banner.png' %>"
+                                                                                            <img src="<%= short.thumbnail_url || ((typeof siteSettings !== 'undefined' && siteSettings && siteSettings.semillas_home_cover) ? siteSettings.semillas_home_cover : '/assets/img/pagina/semillas_torah_banner.png') %>"
                                                                                                 alt="<%= short.title %>"
                                                                                                 class="short-thumb w-100 h-100"
                                                                                                 style="object-fit: cover; transition: transform 0.5s ease;">

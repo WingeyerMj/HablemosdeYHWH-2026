@@ -187,6 +187,8 @@ router.post('/semillas/create', isAuthenticated, upload.any(), adminController.c
 router.get('/semillas/edit/:id', isAuthenticated, adminController.editSemillasPage);
 router.post('/semillas/update', isAuthenticated, upload.any(), adminController.updateSemillas);
 router.post('/semillas/delete/:id', isAuthenticated, adminController.deleteSemillas);
+router.post('/semillas/portada/update', isAuthenticated, upload.single('cover_image_file'), adminController.updateSemillasPortada);
+router.post('/semillas/portada/reset', isAuthenticated, adminController.resetSemillasPortada);
 
 // Semillas Shorts / Aliyot con Niños (Novedades)
 router.post('/semillas-shorts/create', isAuthenticated, upload.any(), adminController.createSemillasShort);

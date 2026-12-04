@@ -2475,8 +2475,8 @@ const sederTitleEl = document.getElementById('edit_port_seder_title');
         if (!targetHash) return;
         const hash = targetHash.startsWith('#') ? targetHash : '#' + targetHash;
         
-        // Handle nested subtabs (Semillas Artículos / Shorts / Enseñanzas)
-        if (hash === '#admin-semillas-articulos' || hash === '#admin-semillas-shorts' || hash === '#admin-semillas-ensenanzas') {
+        // Handle nested subtabs (Semillas Artículos / Shorts / Enseñanzas / Portada)
+        if (hash === '#admin-semillas-articulos' || hash === '#admin-semillas-shorts' || hash === '#admin-semillas-ensenanzas' || hash === '#admin-semillas-portada') {
             const parentBtn = document.querySelector(`.nav-pills button[data-bs-target="#pills-semillas"]`);
             if (parentBtn) {
                 if (typeof bootstrap !== 'undefined' && bootstrap.Tab) {
