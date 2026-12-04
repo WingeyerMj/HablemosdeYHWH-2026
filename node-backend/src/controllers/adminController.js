@@ -4370,6 +4370,55 @@ const adminController = {
             console.error('Error deleteHeroCover:', error);
             res.redirect('/admin/portadas?error=' + encodeURIComponent(error.message));
         }
+    },
+
+    downloadHeroCover: async (req, res) => {
+        try {
+            const fs = require('fs');
+            const HeroCoverSchedule = require('../models/HeroCoverSchedule');
+            const { resolveWithin } = require('../utils/safeUploads');
+            const item = await HeroCoverSchedule.getById(req.params.id);
+            if (!item || !item.image_url) {
+                return res.status(404).send('Imagen de portada no encontrada.');
+            }
+
+            const rawUrl = String(item.image_url).trim();
+            if (/^https?:\/\//i.test(rawUrl)) {
+                return res.redirect(rawUrl);
+            }
+
+            const relPath = rawUrl.startsWith('/') ? rawUrl : '/' + rawUrl;
+            const roots = [
+                path.join(__dirname, '../../public'),
+                path.join(__dirname, '../../../public')
+            ];
+
+            let diskPath = null;
+            for (const root of roots) {
+                if (!fs.existsSync(root)) continue;
+                const found = resolveWithin(root, relPath);
+                if (found) {
+                    diskPath = found;
+                    break;
+                }
+            }
+
+            if (!diskPath) {
+                return res.redirect(rawUrl);
+            }
+
+            const ext = path.extname(diskPath) || '.jpg';
+            const cleanSlug = String(item.label || `portada-${item.trigger_key || item.id}`)
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-+|-+$/g, '')
+                .slice(0, 70) || 'portada';
+            return res.download(diskPath, `${cleanSlug}${ext}`);
+        } catch (error) {
+            console.error('Error downloadHeroCover:', error);
+            res.redirect('/admin/portadas?error=' + encodeURIComponent('No se pudo descargar la imagen de portada.'));
+        }
     }
 };
 

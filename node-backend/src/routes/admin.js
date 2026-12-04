@@ -328,6 +328,7 @@ router.post('/reuniones-shabat-ninos/delete/:id', isAuthenticated, adminControll
 
 // Portadas Programadas del Home (Parashot Semanales & Moedim)
 router.get('/portadas', isAuthenticated, isAdmin, adminController.portadasPage);
+router.get('/portadas/download/:id', isAuthenticated, isAdmin, adminController.downloadHeroCover);
 router.post('/portadas/settings', isAuthenticated, isAdmin, adminController.updatePortadasSettings);
 router.post('/portadas/save', isAuthenticated, isAdmin, upload.any(), adminController.saveHeroCover);
 router.post('/portadas/toggle/:id', isAuthenticated, isAdmin, adminController.toggleHeroCover);

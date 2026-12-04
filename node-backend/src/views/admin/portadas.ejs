@@ -66,6 +66,16 @@
                             <span class="badge bg-dark bg-opacity-75 border border-secondary text-white-50 px-2 py-1">Portada Base (Secciones Home)</span>
                         <% } %>
                     </div>
+                    <% if (currentCoverUrl) { %>
+                        <div class="position-absolute top-0 end-0 m-2">
+                            <a href="<%= st.matchedCover ? ('/admin/portadas/download/' + st.matchedCover.id) : currentCoverUrl %>"
+                               <%= st.matchedCover ? '' : 'download' %>
+                               class="btn btn-sm btn-dark bg-opacity-75 border border-warning text-warning shadow-sm"
+                               title="Descargar portada actual">
+                                <i class="bi bi-download"></i>
+                            </a>
+                        </div>
+                    <% } %>
                     <div class="position-absolute bottom-0 start-0 end-0 p-2 text-white" style="background: linear-gradient(to top, rgba(0,0,0,0.88), transparent);">
                         <div class="small fw-bold text-truncate">
                             <%= st.matchedCover ? st.matchReason : 'Sin portada programada para esta semana (usando portada por defecto)' %>
@@ -290,6 +300,9 @@
                                     </button>
 
                                     <% if (sched) { %>
+                                        <a href="/admin/portadas/download/<%= sched.id %>" class="btn btn-sm btn-outline-info" title="Descargar imagen de portada">
+                                            <i class="bi bi-download"></i>
+                                        </a>
                                         <form action="/admin/portadas/toggle/<%= sched.id %>" method="POST" class="d-inline">
                                             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                             <input type="hidden" name="return_tab" value="parashot">
@@ -394,6 +407,9 @@
                                     </button>
 
                                     <% if (sched) { %>
+                                        <a href="/admin/portadas/download/<%= sched.id %>" class="btn btn-sm btn-outline-info" title="Descargar imagen de portada">
+                                            <i class="bi bi-download"></i>
+                                        </a>
                                         <form action="/admin/portadas/toggle/<%= sched.id %>" method="POST" class="d-inline">
                                             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                             <input type="hidden" name="return_tab" value="moedim">
@@ -484,6 +500,9 @@
                                                 data-return-tab="especiales">
                                             <i class="bi bi-pencil-square me-1"></i> Editar
                                         </button>
+                                        <a href="/admin/portadas/download/<%= c.id %>" class="btn btn-sm btn-outline-info" title="Descargar imagen de portada">
+                                            <i class="bi bi-download"></i>
+                                        </a>
                                         <form action="/admin/portadas/toggle/<%= c.id %>" method="POST" class="d-inline">
                                             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                             <input type="hidden" name="return_tab" value="especiales">
