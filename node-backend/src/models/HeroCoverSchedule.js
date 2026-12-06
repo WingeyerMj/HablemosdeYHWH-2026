@@ -14,7 +14,7 @@ class HeroCoverSchedule {
                     image_url VARCHAR(500) NOT NULL,
                     title_override VARCHAR(255) DEFAULT NULL,
                     subtitle_override VARCHAR(500) DEFAULT NULL,
-                    bg_position VARCHAR(40) DEFAULT 'center top',
+                    bg_position VARCHAR(40) DEFAULT 'center center',
                     start_at VARCHAR(32) DEFAULT NULL,
                     end_at VARCHAR(32) DEFAULT NULL,
                     priority INT DEFAULT 0,
@@ -34,7 +34,7 @@ class HeroCoverSchedule {
                     image_url VARCHAR(500) NOT NULL,
                     title_override VARCHAR(255) NULL,
                     subtitle_override VARCHAR(500) NULL,
-                    bg_position VARCHAR(40) DEFAULT 'center top',
+                    bg_position VARCHAR(40) DEFAULT 'center center',
                     start_at VARCHAR(32) NULL,
                     end_at VARCHAR(32) NULL,
                     priority INT DEFAULT 0,
@@ -51,9 +51,9 @@ class HeroCoverSchedule {
         } catch (e) {
             try {
                 if (isPostgres) {
-                    await db.query("ALTER TABLE hero_cover_schedules ADD COLUMN IF NOT EXISTS bg_position VARCHAR(40) DEFAULT 'center top'");
+                    await db.query("ALTER TABLE hero_cover_schedules ADD COLUMN IF NOT EXISTS bg_position VARCHAR(40) DEFAULT 'center center'");
                 } else {
-                    await db.query("ALTER TABLE hero_cover_schedules ADD COLUMN bg_position VARCHAR(40) DEFAULT 'center top' AFTER subtitle_override");
+                    await db.query("ALTER TABLE hero_cover_schedules ADD COLUMN bg_position VARCHAR(40) DEFAULT 'center center' AFTER subtitle_override");
                 }
             } catch (alterErr) {
                 console.warn('⚠️ Aviso columna bg_position en hero_cover_schedules:', alterErr.message);
@@ -91,7 +91,7 @@ class HeroCoverSchedule {
         image_url,
         title_override = null,
         subtitle_override = null,
-        bg_position = 'center top',
+        bg_position = 'center center',
         start_at = null,
         end_at = null,
         priority = 0,
@@ -100,7 +100,7 @@ class HeroCoverSchedule {
         await this.ensureTable();
         const isPostgres = !!process.env.DATABASE_URL;
         const activeVal = isPostgres ? !!is_active : (is_active ? 1 : 0);
-        const safePos = bg_position && String(bg_position).trim() ? String(bg_position).trim() : 'center top';
+        const safePos = bg_position && String(bg_position).trim() ? String(bg_position).trim() : 'center center';
 
         const [existing] = await db.query(
             'SELECT id FROM hero_cover_schedules WHERE trigger_type = ? AND trigger_key = ? LIMIT 1',

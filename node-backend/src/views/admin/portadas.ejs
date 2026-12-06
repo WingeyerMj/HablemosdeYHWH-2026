@@ -67,7 +67,7 @@
             <!-- Vista previa en vivo de la portada actual -->
             <div class="col-lg-4">
                 <div class="position-relative rounded-4 overflow-hidden border border-warning border-opacity-50 shadow-lg" style="aspect-ratio: 16/9; background: #000;">
-                    <img src="<%= currentCoverUrl %>" alt="Portada activa en el Home" class="w-100 h-100" style="object-fit: cover; object-position: <%= (st.matchedCover && st.matchedCover.bg_position) ? st.matchedCover.bg_position : 'center top' %>;">
+                    <img src="<%= currentCoverUrl %>" alt="Portada activa en el Home" class="w-100 h-100" style="object-fit: cover; object-position: <%= (st.matchedCover && st.matchedCover.bg_position) ? st.matchedCover.bg_position : 'center center' %>;">
                     <div class="position-absolute top-0 start-0 m-2">
                         <% if (st.matchedCover) { %>
                             <span class="badge bg-success shadow-sm px-2 py-1"><i class="bi bi-broadcast me-1"></i>Programada Activa</span>
@@ -264,7 +264,7 @@
                             <!-- Preview 16:9 -->
                             <div class="position-relative" style="aspect-ratio: 16/9; background: #121218;">
                                 <% if (sched && sched.image_url) { %>
-                                    <img src="<%= sched.image_url %>" alt="Parashá <%= p.title %>" class="w-100 h-100" style="object-fit: cover; object-position: <%= sched.bg_position || 'center top' %>; <%= sched.is_active ? '' : 'opacity: 0.45; filter: grayscale(60%);' %>">
+                                    <img src="<%= sched.image_url %>" alt="Parashá <%= p.title %>" class="w-100 h-100" style="object-fit: cover; object-position: <%= sched.bg_position || 'center center' %>; <%= sched.is_active ? '' : 'opacity: 0.45; filter: grayscale(60%);' %>">
                                 <% } else { %>
                                     <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white-50 p-3 text-center">
                                         <i class="bi bi-image fs-2 opacity-50 mb-1"></i>
@@ -316,7 +316,7 @@
                                             data-suggested="<%= dbImg %>"
                                             data-title-override="<%= sched && sched.title_override ? sched.title_override : '' %>"
                                             data-subtitle-override="<%= sched && sched.subtitle_override ? sched.subtitle_override : '' %>"
-                                            data-bg-position="<%= sched && sched.bg_position ? sched.bg_position : 'center top' %>"
+                                            data-bg-position="<%= sched && sched.bg_position ? sched.bg_position : 'center center' %>"
                                             data-active="<%= sched ? (sched.is_active ? '1' : '0') : '1' %>"
                                             data-return-tab="parashot">
                                         <i class="bi <%= sched ? 'bi-pencil-square' : 'bi-cloud-upload-fill' %> me-1"></i>
@@ -371,7 +371,7 @@
                         <div class="card h-100 bg-dark text-white rounded-4 overflow-hidden <%= isActiveNow ? 'border-success border-2' : 'border-secondary border-opacity-50' %>">
                             <div class="position-relative" style="aspect-ratio: 16/9; background: #14121b;">
                                 <% if (sched && sched.image_url) { %>
-                                    <img src="<%= sched.image_url %>" alt="<%= m.name %>" class="w-100 h-100" style="object-fit: cover; object-position: <%= sched.bg_position || 'center top' %>; <%= sched.is_active ? '' : 'opacity: 0.45; filter: grayscale(60%);' %>">
+                                    <img src="<%= sched.image_url %>" alt="<%= m.name %>" class="w-100 h-100" style="object-fit: cover; object-position: <%= sched.bg_position || 'center center' %>; <%= sched.is_active ? '' : 'opacity: 0.45; filter: grayscale(60%);' %>">
                                 <% } else { %>
                                     <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white-50 p-3 text-center">
                                         <i class="bi <%= m.icon %> fs-1 mb-1" style="color: <%= m.color %>; opacity: 0.65;"></i>
@@ -424,7 +424,7 @@
                                             data-suggested=""
                                             data-title-override="<%= sched && sched.title_override ? sched.title_override : '' %>"
                                             data-subtitle-override="<%= sched && sched.subtitle_override ? sched.subtitle_override : '' %>"
-                                            data-bg-position="<%= sched && sched.bg_position ? sched.bg_position : 'center top' %>"
+                                            data-bg-position="<%= sched && sched.bg_position ? sched.bg_position : 'center center' %>"
                                             data-active="<%= sched ? (sched.is_active ? '1' : '0') : '1' %>"
                                             data-return-tab="moedim">
                                         <i class="bi <%= sched ? 'bi-pencil-square' : 'bi-cloud-upload-fill' %> me-1"></i>
@@ -496,7 +496,7 @@
                         <div class="col-md-6 col-xl-4">
                             <div class="card h-100 bg-dark text-white rounded-4 border-secondary overflow-hidden">
                                 <div class="position-relative" style="aspect-ratio: 16/9; background: #111;">
-                                    <img src="<%= c.image_url %>" alt="<%= c.label %>" class="w-100 h-100" style="object-fit: cover; object-position: <%= c.bg_position || 'center top' %>; <%= c.is_active ? '' : 'opacity: 0.45;' %>">
+                                    <img src="<%= c.image_url %>" alt="<%= c.label %>" class="w-100 h-100" style="object-fit: cover; object-position: <%= c.bg_position || 'center center' %>; <%= c.is_active ? '' : 'opacity: 0.45;' %>">
                                     <div class="position-absolute top-0 end-0 m-2">
                                         <span class="badge <%= c.is_active ? 'bg-success' : 'bg-secondary' %>"><%= c.is_active ? 'Activa' : 'Pausada' %></span>
                                     </div>
@@ -519,7 +519,7 @@
                                                 data-suggested=""
                                                 data-title-override="<%= c.title_override || '' %>"
                                                 data-subtitle-override="<%= c.subtitle_override || '' %>"
-                                                data-bg-position="<%= c.bg_position || 'center top' %>"
+                                                data-bg-position="<%= c.bg_position || 'center center' %>"
                                                 data-start-at="<%= c.start_at || '' %>"
                                                 data-end-at="<%= c.end_at || '' %>"
                                                 data-active="<%= c.is_active ? '1' : '0' %>"
@@ -634,12 +634,12 @@
                         <div class="col-md-7">
                             <label class="form-label small fw-bold text-warning"><i class="bi bi-arrows-vertical me-1"></i>Encuadre vertical de la portada</label>
                             <select name="bg_position" id="modalBgPosition" class="form-select form-select-sm bg-dark text-white border-secondary">
-                                <option value="center top">Arriba (Recomendado — no corta cabezas)</option>
-                                <option value="center 15%">Superior suave (15%)</option>
+                                <option value="center center">Centro (Recomendado)</option>
                                 <option value="center 25%">Superior medio (25%)</option>
-                                <option value="center center">Centro (Ideal para paisajes)</option>
+                                <option value="center 15%">Superior suave (15%)</option>
+                                <option value="center top">Arriba (0%)</option>
                                 <option value="center 75%">Inferior suave (75%)</option>
-                                <option value="center bottom">Abajo</option>
+                                <option value="center bottom">Abajo (100%)</option>
                             </select>
                         </div>
                         <div class="col-md-5 d-flex align-items-end">
@@ -771,7 +771,7 @@ document.addEventListener('DOMContentLoaded', function () {
             fTitleOvr.value = btn.dataset.titleOverride || '';
             fSubOvr.value = btn.dataset.subtitleOverride || '';
             if (fBgPos) {
-                fBgPos.value = btn.dataset.bgPosition || 'center top';
+                fBgPos.value = btn.dataset.bgPosition || 'center center';
                 previewImg.style.objectPosition = fBgPos.value;
             }
             fActive.checked = btn.dataset.active !== '0';
@@ -820,7 +820,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (fBgPos) {
         fBgPos.addEventListener('change', function () {
-            previewImg.style.objectPosition = this.value || 'center top';
+            previewImg.style.objectPosition = this.value || 'center center';
         });
     }
 

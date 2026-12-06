@@ -813,11 +813,11 @@ section,
   position: absolute;
   inset: 0;
   z-index: 0;
-  background-position: center top;
+  background-position: center center;
   background-size: cover;
   background-repeat: no-repeat;
   will-change: transform;
-  transform-origin: center top;
+  transform-origin: center center;
   animation: heroKenBurns 14s ease-in-out infinite alternate;
   pointer-events: none;
 }
@@ -862,10 +862,10 @@ section,
     transform: scale(1) translate3d(0, 0, 0);
   }
   50% {
-    transform: scale(1.04) translate3d(-0.8%, 0, 0);
+    transform: scale(1.035) translate3d(-0.6%, 0, 0);
   }
   100% {
-    transform: scale(1.07) translate3d(0.8%, 0, 0);
+    transform: scale(1.06) translate3d(0.6%, 0, 0);
   }
 }
 

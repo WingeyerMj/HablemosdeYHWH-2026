@@ -59,7 +59,7 @@ const homeController = {
                         sectionsObj.Hero = {
                             ...sectionsObj.Hero,
                             image_url: heroSchedule.matchedCover.image_url,
-                            bg_position: heroSchedule.matchedCover.bg_position || 'center top',
+                            bg_position: heroSchedule.matchedCover.bg_position || 'center center',
                             title: heroSchedule.matchedCover.title_override || sectionsObj.Hero.title,
                             subtitle: heroSchedule.matchedCover.subtitle_override || sectionsObj.Hero.subtitle
                         };

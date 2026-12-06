@@ -4386,7 +4386,7 @@ const adminController = {
                 image_url: finalImage,
                 title_override: title_override ? title_override.trim() : null,
                 subtitle_override: subtitle_override ? subtitle_override.trim() : null,
-                bg_position: ['center top', 'center 15%', 'center 25%', 'center center', 'center 75%', 'center bottom'].includes(bg_position) ? bg_position : 'center top',
+                bg_position: ['center top', 'center 15%', 'center 25%', 'center center', 'center 75%', 'center bottom'].includes(bg_position) ? bg_position : 'center center',
                 start_at: trigger_type === 'custom' ? String(start_at).trim() : null,
                 end_at: trigger_type === 'custom' ? String(end_at).trim() : null,
                 priority: priority !== undefined && priority !== '' ? parseInt(priority, 10) : (trigger_type === 'custom' ? 10 : 0),
