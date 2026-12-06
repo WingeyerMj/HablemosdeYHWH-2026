@@ -811,14 +811,14 @@ section,
 
 .hero-bg-animated {
   position: absolute;
-  inset: -6%;
+  inset: 0;
   z-index: 0;
-  background-position: center center;
+  background-position: center top;
   background-size: cover;
   background-repeat: no-repeat;
   will-change: transform;
-  transform-origin: center center;
-  animation: heroKenBurns 13s ease-in-out infinite alternate;
+  transform-origin: center top;
+  animation: heroKenBurns 14s ease-in-out infinite alternate;
   pointer-events: none;
 }
 
@@ -859,13 +859,13 @@ section,
 
 @keyframes heroKenBurns {
   0% {
-    transform: scale(1.02) translate3d(2%, 1%, 0);
+    transform: scale(1) translate3d(0, 0, 0);
   }
   50% {
-    transform: scale(1.1) translate3d(-1.5%, -0.8%, 0);
+    transform: scale(1.04) translate3d(-0.8%, 0, 0);
   }
   100% {
-    transform: scale(1.16) translate3d(-3%, -2%, 0);
+    transform: scale(1.07) translate3d(0.8%, 0, 0);
   }
 }
 

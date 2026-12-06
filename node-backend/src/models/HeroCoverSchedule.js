@@ -14,6 +14,7 @@ class HeroCoverSchedule {
                     image_url VARCHAR(500) NOT NULL,
                     title_override VARCHAR(255) DEFAULT NULL,
                     subtitle_override VARCHAR(500) DEFAULT NULL,
+                    bg_position VARCHAR(40) DEFAULT 'center top',
                     start_at VARCHAR(32) DEFAULT NULL,
                     end_at VARCHAR(32) DEFAULT NULL,
                     priority INT DEFAULT 0,
@@ -33,6 +34,7 @@ class HeroCoverSchedule {
                     image_url VARCHAR(500) NOT NULL,
                     title_override VARCHAR(255) NULL,
                     subtitle_override VARCHAR(500) NULL,
+                    bg_position VARCHAR(40) DEFAULT 'center top',
                     start_at VARCHAR(32) NULL,
                     end_at VARCHAR(32) NULL,
                     priority INT DEFAULT 0,
@@ -43,6 +45,19 @@ class HeroCoverSchedule {
                     INDEX idx_hero_type_active (trigger_type, is_active)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
             `);
+        }
+        try {
+            await db.query('SELECT bg_position FROM hero_cover_schedules LIMIT 1');
+        } catch (e) {
+            try {
+                if (isPostgres) {
+                    await db.query("ALTER TABLE hero_cover_schedules ADD COLUMN IF NOT EXISTS bg_position VARCHAR(40) DEFAULT 'center top'");
+                } else {
+                    await db.query("ALTER TABLE hero_cover_schedules ADD COLUMN bg_position VARCHAR(40) DEFAULT 'center top' AFTER subtitle_override");
+                }
+            } catch (alterErr) {
+                console.warn('⚠️ Aviso columna bg_position en hero_cover_schedules:', alterErr.message);
+            }
         }
         this._tableReady = true;
     }
@@ -76,6 +91,7 @@ class HeroCoverSchedule {
         image_url,
         title_override = null,
         subtitle_override = null,
+        bg_position = 'center top',
         start_at = null,
         end_at = null,
         priority = 0,
@@ -84,6 +100,7 @@ class HeroCoverSchedule {
         await this.ensureTable();
         const isPostgres = !!process.env.DATABASE_URL;
         const activeVal = isPostgres ? !!is_active : (is_active ? 1 : 0);
+        const safePos = bg_position && String(bg_position).trim() ? String(bg_position).trim() : 'center top';
 
         const [existing] = await db.query(
             'SELECT id FROM hero_cover_schedules WHERE trigger_type = ? AND trigger_key = ? LIMIT 1',
@@ -94,13 +111,14 @@ class HeroCoverSchedule {
             await db.query(
                 `UPDATE hero_cover_schedules
                  SET label = ?, image_url = ?, title_override = ?, subtitle_override = ?,
-                     start_at = ?, end_at = ?, priority = ?, is_active = ?
+                     bg_position = ?, start_at = ?, end_at = ?, priority = ?, is_active = ?
                  WHERE id = ?`,
                 [
                     label,
                     image_url,
                     title_override || null,
                     subtitle_override || null,
+                    safePos,
                     start_at || null,
                     end_at || null,
                     Number(priority) || 0,
@@ -113,8 +131,8 @@ class HeroCoverSchedule {
 
         const [result] = await db.query(
             `INSERT INTO hero_cover_schedules
-                (trigger_type, trigger_key, label, image_url, title_override, subtitle_override, start_at, end_at, priority, is_active)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                (trigger_type, trigger_key, label, image_url, title_override, subtitle_override, bg_position, start_at, end_at, priority, is_active)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 trigger_type,
                 String(trigger_key),
@@ -122,6 +140,7 @@ class HeroCoverSchedule {
                 image_url,
                 title_override || null,
                 subtitle_override || null,
+                safePos,
                 start_at || null,
                 end_at || null,
                 Number(priority) || 0,
