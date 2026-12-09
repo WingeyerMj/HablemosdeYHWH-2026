@@ -203,11 +203,12 @@ function getMoedWindowsForYear(year, switchHour = 18, switchMinute = 0) {
     const month7Days = getMonthDaysUTC(yData.months[6]);
 
     const windows = [];
+    // Convocaciones ubicadas en días numerados (N >= 1) del calendario:
+    // comienzan a las 18:00 hs ART de la víspera (startDateUTC - 1 día) y terminan a las 18:00 hs ART de endDateUTC.
+    // Ej: Pésaj (día 14) → desde el día 13 a las 18:00 hs hasta el día 14 a las 18:00 hs.
+    // Ej: Hamatzot / Sukkot (días 15 al 21, 7 días) → desde el día 14 a las 18:00 hs hasta el día 21 a las 18:00 hs.
     const pushWindow = (key, startDateUTC, endDateUTC) => {
         if (!startDateUTC || !endDateUTC) return;
-        // El día bíblico comienza al atardecer (18:00 hs ART) del día gregoriano ANTERIOR
-        // y termina a las 18:00 hs ART del último día gregoriano de la convocación.
-        // Ej: Pésaj (14) → desde el 13 a las 18:00 hs hasta el 14 a las 18:00 hs.
         const startDateKey = dateKeyFromUTC(startDateUTC);
         const endDateKey = dateKeyFromUTC(endDateUTC);
         const openDateKey = dateKeyFromUTC(addDaysUTC(startDateUTC, -1));
@@ -224,8 +225,26 @@ function getMoedWindowsForYear(year, switchHour = 18, switchMinute = 0) {
         });
     };
 
-    // Mes 1 (Abib) — día 1 = abibDays[1] (comienza a las 18:00 hs del día de la conjunción)
-    const rhDate = abibDays[1];
+    // Inicio de mes / año ubicado en la celda de conjunción (days[0]):
+    // comienza a las 18:00 hs ART de ese mismo día hasta las 18:00 hs ART del día siguiente.
+    const pushConjunctionWindow = (key, conjunctionDateUTC) => {
+        if (!conjunctionDateUTC) return;
+        const dateKey = dateKeyFromUTC(conjunctionDateUTC);
+        const closeDateKey = dateKeyFromUTC(addDaysUTC(conjunctionDateUTC, 1));
+        windows.push({
+            key,
+            year,
+            startDateKey: dateKey,
+            endDateKey: dateKey,
+            openDateKey: dateKey,
+            closeDateKey,
+            startMs: artDateTimeToUtcMs(dateKey, switchHour, switchMinute),
+            endMs: artDateTimeToUtcMs(closeDateKey, switchHour, switchMinute)
+        });
+    };
+
+    // Mes 1 (Abib)
+    const rhDate = abibDays[0];
     const pesajDate = abibDays[14];
     const hamatzoStart = abibDays[15];
     const hamatzoEnd = addDaysUTC(hamatzoStart, 6); // 7 días: 15 al 21 de Abib
@@ -241,29 +260,27 @@ function getMoedWindowsForYear(year, switchHour = 18, switchMinute = 0) {
     const shavuotDate = bikurimDate ? addDaysUTC(bikurimDate, 49) : null;
 
     // Mes 7
-    const yomTeruahDate = month7Days[1];
+    const yomTeruahDate = month7Days[0];
     const yomKippurDate = month7Days[10];
     const sukkotStart = month7Days[15];
     const sukkotEnd = addDaysUTC(sukkotStart, 6); // 7 días: 15 al 21 del Mes 7
-    const sheminiAtzeretDate = addDaysUTC(sukkotStart, 7); // Día 22 del Mes 7
+    const sheminiAtzeretDate = addDaysUTC(sukkotStart, 7); // Día 22 del Mes 7 (8° día)
 
-    pushWindow('roshHashana', rhDate, rhDate);
+    pushConjunctionWindow('roshHashana', rhDate);
     pushWindow('pesaj', pesajDate, pesajDate);
     pushWindow('hamatzo', hamatzoStart, hamatzoEnd);
     pushWindow('bikurim', bikurimDate, bikurimDate);
     pushWindow('shavuot', shavuotDate, shavuotDate);
-    pushWindow('yomTeruah', yomTeruahDate, yomTeruahDate);
+    pushConjunctionWindow('yomTeruah', yomTeruahDate);
     pushWindow('yomKippur', yomKippurDate, yomKippurDate);
     pushWindow('sukkot', sukkotStart, sukkotEnd);
     pushWindow('sheminiAtzeret', sheminiAtzeretDate, sheminiAtzeretDate);
 
-    // Rosh Jódesh de cada mes lunar: desde las 18:00 hs del día de la conjunción hasta las 18:00 hs del día siguiente
-    // (Abib 1 y Mes 7 día 1 ya tienen convocación mayor, se listan igual con menor prioridad)
+    // Rosh Jódesh de cada mes lunar: desde las 18:00 hs de ese día hasta las 18:00 hs del día siguiente
     for (const m of yData.months) {
         const rj = new Date(m.roshJodes);
         const conjunctionDay = new Date(Date.UTC(rj.getUTCFullYear(), rj.getUTCMonth(), rj.getUTCDate()));
-        const dayOne = addDaysUTC(conjunctionDay, 1);
-        pushWindow('roshJodesh', dayOne, dayOne);
+        pushConjunctionWindow('roshJodesh', conjunctionDay);
     }
 
     return windows;
