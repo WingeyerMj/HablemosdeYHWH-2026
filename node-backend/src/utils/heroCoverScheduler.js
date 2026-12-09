@@ -198,16 +198,20 @@ function getMoedWindowsForYear(year, switchHour = 20, switchMinute = 0) {
     const windows = [];
     const pushWindow = (key, startDateUTC, endDateUTC) => {
         if (!startDateUTC || !endDateUTC) return;
-        const eveDateKey = dateKeyFromUTC(addDaysUTC(startDateUTC, -1));
+        // En el calendario lunisolar del sitio, cada fecha (ej: 2026-12-09T18:00:00Z)
+        // marca el atardecer en que COMIENZA el día bíblico (20:00 hs ART de esa fecha)
+        // y termina al atardecer del día siguiente al último día (endDateUTC + 1 día a las 20:00 hs ART).
         const startDateKey = dateKeyFromUTC(startDateUTC);
         const endDateKey = dateKeyFromUTC(endDateUTC);
+        const closeDateKey = dateKeyFromUTC(addDaysUTC(endDateUTC, 1));
         windows.push({
             key,
             year,
             startDateKey,
             endDateKey,
-            startMs: artDateTimeToUtcMs(eveDateKey, switchHour, switchMinute),
-            endMs: artDateTimeToUtcMs(endDateKey, switchHour, switchMinute)
+            closeDateKey,
+            startMs: artDateTimeToUtcMs(startDateKey, switchHour, switchMinute),
+            endMs: artDateTimeToUtcMs(closeDateKey, switchHour, switchMinute)
         });
     };
 
@@ -289,9 +293,12 @@ function getNextMoedDatesMap(now = new Date(), switchHour = 20, switchMinute = 0
         const currentOrNext = all.find(w => w.key === m.key && w.endMs > nowMs);
         if (currentOrNext) {
             const isNow = nowMs >= currentOrNext.startMs && nowMs < currentOrNext.endMs;
+            const timeStr = `${pad2(switchHour)}:${pad2(switchMinute)} hs`;
             map[m.key] = {
                 ...currentOrNext,
                 isNow,
+                startLabel: `${formatDateEs(currentOrNext.startDateKey)} ${timeStr}`,
+                endLabel: `${formatDateEs(currentOrNext.closeDateKey || currentOrNext.endDateKey)} ${timeStr}`,
                 rangeLabel: currentOrNext.startDateKey === currentOrNext.endDateKey
                     ? formatDateEs(currentOrNext.startDateKey)
                     : `${formatDateEs(currentOrNext.startDateKey)} al ${formatDateEs(currentOrNext.endDateKey)}`
