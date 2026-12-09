@@ -4311,7 +4311,8 @@ const adminController = {
     updatePortadasSettings: async (req, res) => {
         try {
             const { enabled, switch_hour, switch_minute } = req.body;
-            const hour = Math.max(0, Math.min(23, parseInt(switch_hour, 10) || 20));
+            const parsedHour = parseInt(switch_hour, 10);
+            const hour = Math.max(0, Math.min(23, Number.isFinite(parsedHour) ? parsedHour : 18));
             const minute = Math.max(0, Math.min(59, parseInt(switch_minute, 10) || 0));
             const isEnabled = enabled === '1' || enabled === 'on' || enabled === true;
 

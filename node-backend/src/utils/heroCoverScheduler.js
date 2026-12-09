@@ -1,9 +1,14 @@
 /**
  * Programador automático de Portadas del Home (Hero) basado en:
  * - Porciones Semanales (Parashot): cambian automáticamente al finalizar el Shabat
- *   (Sábado a las 20:00 hs hora Argentina, configurable).
- * - Moedim / Santas Convocaciones: toman prioridad sobre la Parashá durante la fiesta
- *   (desde la víspera a la hora configurada hasta el cierre del último día de la convocación).
+ *   (Sábado a las 18:00 hs hora Argentina, configurable).
+ * - Moedim / Santas Convocaciones: toman prioridad sobre la Parashá durante la fiesta.
+ *   El día bíblico comienza al atardecer (18:00 hs ART) del día gregoriano ANTERIOR:
+ *     · Pésaj (14 de Abib): desde el 13 a las 18:00 hs hasta el 14 a las 18:00 hs.
+ *     · Jag Hamatzot (15 al 21): desde el 14 a las 18:00 hs hasta el 21 a las 18:00 hs (7 días).
+ *     · Sukkot (15 al 21 del Mes 7): desde el 14 a las 18:00 hs hasta el 21 a las 18:00 hs (7 días).
+ *     · Sheminí Atzéret (día 22, octavo día): desde el 21 a las 18:00 hs hasta el 22 a las 18:00 hs.
+ *     · Rosh Jódesh: desde las 18:00 hs del día de la conjunción hasta las 18:00 hs del día siguiente.
  * - Fechas especiales personalizadas (opcionales, máxima prioridad).
  *
  * Usa directamente el Calendario Lunisolar oficial del proyecto (Calendar/js/data/year*.js y parashotEngine.js).
@@ -33,15 +38,15 @@ const MOED_PRIORITY = [
 
 const MOED_CATALOG = [
     { key: 'roshHashana', name: 'Rosh Hashaná Bíblico (1 de Abib)', icon: 'bi-sunrise-fill', color: '#f59e0b', desc: 'Inicio del año bíblico (Mes 1 - Abib, día 1).' },
-    { key: 'pesaj', name: 'Pésaj (Pascua de YHWH)', icon: 'bi-fire', color: '#ef4444', desc: '14 de Abib — Memorial de liberación y redención.' },
-    { key: 'hamatzo', name: 'Jag Hamatzot (Panes sin Levadura)', icon: 'bi-stars', color: '#eab308', desc: 'Del 15 al 21 de Abib (7 días de convocación).' },
+    { key: 'pesaj', name: 'Pésaj (Pascua de YHWH)', icon: 'bi-fire', color: '#ef4444', desc: '14 de Abib — Desde el día 13 a las 18:00 hs hasta el día 14 a las 18:00 hs.' },
+    { key: 'hamatzo', name: 'Jag Hamatzot (Panes sin Levadura)', icon: 'bi-stars', color: '#eab308', desc: 'Del 15 al 21 de Abib (7 días) — Comienza el día 14 a las 18:00 hs.' },
     { key: 'bikurim', name: 'Yom HaBikurim (Primicias)', icon: 'bi-flower1', color: '#22c55e', desc: 'Domingo siguiente al Shabat dentro de Panes sin Levadura.' },
     { key: 'shavuot', name: 'Shavuot (Fiesta de las Semanas)', icon: 'bi-book-half', color: '#3b82f6', desc: 'Día 50 después de Bikurim — Entrega de la Torá y Rúaj HaKódesh.' },
     { key: 'yomTeruah', name: 'Yom Teruáh (Día de Trompetas / Shofar)', icon: 'bi-megaphone-fill', color: '#f97316', desc: '1 del Mes 7 — Aclamación y toque de Shofar.' },
     { key: 'yomKippur', name: 'Yom Kipur (Día de la Expiación)', icon: 'bi-shield-check', color: '#a855f7', desc: '10 del Mes 7 — Shabat Shabatón y purificación.' },
-    { key: 'sukkot', name: 'Sukkot (Fiesta de los Tabernáculos)', icon: 'bi-house-heart-fill', color: '#10b981', desc: 'Del 15 al 21 del Mes 7 (7 días de regocijo).' },
-    { key: 'sheminiAtzeret', name: 'Sheminí Atzéret / Simjat Torá', icon: 'bi-award-fill', color: '#ec4899', desc: '22 del Mes 7 — Octavo día de Asamblea Solemne.' },
-    { key: 'roshJodesh', name: 'Rosh Jódesh (Principio de Mes Lunar)', icon: 'bi-moon-stars-fill', color: '#38bdf8', desc: 'Opcional: se activa al inicio de cada mes lunar.' }
+    { key: 'sukkot', name: 'Sukkot (Fiesta de los Tabernáculos)', icon: 'bi-house-heart-fill', color: '#10b981', desc: 'Del 15 al 21 del Mes 7 (7 días) — Comienza el día 14 a las 18:00 hs.' },
+    { key: 'sheminiAtzeret', name: 'Sheminí Atzéret / Simjat Torá', icon: 'bi-award-fill', color: '#ec4899', desc: '22 del Mes 7 — Octavo día: desde el 21 a las 18:00 hs hasta el 22 a las 18:00 hs.' },
+    { key: 'roshJodesh', name: 'Rosh Jódesh (Principio de Mes Lunar)', icon: 'bi-moon-stars-fill', color: '#38bdf8', desc: 'Desde las 18:00 hs del día de la conjunción hasta las 18:00 hs del día siguiente.' }
 ];
 
 let cachedCalendar = null;
@@ -126,13 +131,13 @@ function getArgentinaParts(now = new Date()) {
 /**
  * Construye un Date real (UTC) a partir de una fecha (YYYY-MM-DD) y hora en Argentina (UTC-3).
  */
-function artDateTimeToUtcMs(dateKey, hour = 20, minute = 0) {
+function artDateTimeToUtcMs(dateKey, hour = 18, minute = 0) {
     const [y, m, d] = String(dateKey).split('-').map(Number);
     // hora Argentina = UTC - 3 => UTC = hora Argentina + 3
     return Date.UTC(y, m - 1, d, Number(hour) + 3, Number(minute), 0, 0);
 }
 
-function formatArtHuman(dateKey, hour = 20, minute = 0) {
+function formatArtHuman(dateKey, hour = 18, minute = 0) {
     const [y, m, d] = String(dateKey).split('-');
     return `${d}/${m}/${y} ${pad2(hour)}:${pad2(minute)} hs (ART)`;
 }
@@ -146,10 +151,10 @@ function formatDateEs(dateKey) {
 /**
  * Determina el Shabat (YYYY-MM-DD) de la porción semanal activa en este momento.
  * - Domingo a Viernes: el Shabat de esta semana.
- * - Sábado antes de switchHour:switchMinute (20:00 hs ART): el Shabat de hoy.
- * - Sábado a partir de switchHour:switchMinute (20:00 hs ART): avanza al PRÓXIMO Shabat (+7 días).
+ * - Sábado antes de switchHour:switchMinute (18:00 hs ART): el Shabat de hoy.
+ * - Sábado a partir de switchHour:switchMinute (18:00 hs ART): avanza al PRÓXIMO Shabat (+7 días).
  */
-function getActiveShabatDateKey(now = new Date(), switchHour = 20, switchMinute = 0) {
+function getActiveShabatDateKey(now = new Date(), switchHour = 18, switchMinute = 0) {
     const art = getArgentinaParts(now);
     const passedSwitch = art.hour > switchHour || (art.hour === switchHour && art.minute >= switchMinute);
     let daysToShabat;
@@ -165,7 +170,7 @@ function getActiveShabatDateKey(now = new Date(), switchHour = 20, switchMinute 
 /**
  * Devuelve la fecha del próximo Sábado de cambio (YYYY-MM-DD) a las switchHour:switchMinute hs ART.
  */
-function getNextSwitchShabatKey(now = new Date(), switchHour = 20, switchMinute = 0) {
+function getNextSwitchShabatKey(now = new Date(), switchHour = 18, switchMinute = 0) {
     return getActiveShabatDateKey(now, switchHour, switchMinute);
 }
 
@@ -187,36 +192,40 @@ function getMonthDaysUTC(monthObj) {
  * Genera todas las ventanas de Moedim / Santas Convocaciones para un año lunisolar dado
  * usando las mismas reglas exactas que Calendar/js/main.js.
  */
-function getMoedWindowsForYear(year, switchHour = 20, switchMinute = 0) {
+function getMoedWindowsForYear(year, switchHour = 18, switchMinute = 0) {
     const { yearsMap } = loadCalendarCore();
     const yData = yearsMap[year];
     if (!yData || !Array.isArray(yData.months) || yData.months.length < 7) return [];
 
+    // days[0] = fecha gregoriana de la conjunción (a las 18:00 hs de ese día comienza el día 1 del mes).
+    // days[N] = fecha gregoriana (parte diurna) del día bíblico N del mes, igual que en el calendario.
     const abibDays = getMonthDaysUTC(yData.months[0]);
     const month7Days = getMonthDaysUTC(yData.months[6]);
 
     const windows = [];
     const pushWindow = (key, startDateUTC, endDateUTC) => {
         if (!startDateUTC || !endDateUTC) return;
-        // En el calendario lunisolar del sitio, cada fecha (ej: 2026-12-09T18:00:00Z)
-        // marca el atardecer en que COMIENZA el día bíblico (20:00 hs ART de esa fecha)
-        // y termina al atardecer del día siguiente al último día (endDateUTC + 1 día a las 20:00 hs ART).
+        // El día bíblico comienza al atardecer (18:00 hs ART) del día gregoriano ANTERIOR
+        // y termina a las 18:00 hs ART del último día gregoriano de la convocación.
+        // Ej: Pésaj (14) → desde el 13 a las 18:00 hs hasta el 14 a las 18:00 hs.
         const startDateKey = dateKeyFromUTC(startDateUTC);
         const endDateKey = dateKeyFromUTC(endDateUTC);
-        const closeDateKey = dateKeyFromUTC(addDaysUTC(endDateUTC, 1));
+        const openDateKey = dateKeyFromUTC(addDaysUTC(startDateUTC, -1));
+        const closeDateKey = endDateKey;
         windows.push({
             key,
             year,
             startDateKey,
             endDateKey,
+            openDateKey,
             closeDateKey,
-            startMs: artDateTimeToUtcMs(startDateKey, switchHour, switchMinute),
+            startMs: artDateTimeToUtcMs(openDateKey, switchHour, switchMinute),
             endMs: artDateTimeToUtcMs(closeDateKey, switchHour, switchMinute)
         });
     };
 
-    // Mes 1 (Abib)
-    const rhDate = abibDays[0];
+    // Mes 1 (Abib) — día 1 = abibDays[1] (comienza a las 18:00 hs del día de la conjunción)
+    const rhDate = abibDays[1];
     const pesajDate = abibDays[14];
     const hamatzoStart = abibDays[15];
     const hamatzoEnd = addDaysUTC(hamatzoStart, 6); // 7 días: 15 al 21 de Abib
@@ -232,7 +241,7 @@ function getMoedWindowsForYear(year, switchHour = 20, switchMinute = 0) {
     const shavuotDate = bikurimDate ? addDaysUTC(bikurimDate, 49) : null;
 
     // Mes 7
-    const yomTeruahDate = month7Days[0];
+    const yomTeruahDate = month7Days[1];
     const yomKippurDate = month7Days[10];
     const sukkotStart = month7Days[15];
     const sukkotEnd = addDaysUTC(sukkotStart, 6); // 7 días: 15 al 21 del Mes 7
@@ -248,17 +257,19 @@ function getMoedWindowsForYear(year, switchHour = 20, switchMinute = 0) {
     pushWindow('sukkot', sukkotStart, sukkotEnd);
     pushWindow('sheminiAtzeret', sheminiAtzeretDate, sheminiAtzeretDate);
 
-    // Rosh Jódesh de cada mes lunar (excepto Abib 1 y Mes 7 día 1 que ya tienen convocación mayor, aunque igual lo listamos con menor prioridad)
+    // Rosh Jódesh de cada mes lunar: desde las 18:00 hs del día de la conjunción hasta las 18:00 hs del día siguiente
+    // (Abib 1 y Mes 7 día 1 ya tienen convocación mayor, se listan igual con menor prioridad)
     for (const m of yData.months) {
         const rj = new Date(m.roshJodes);
-        const rjDay = new Date(Date.UTC(rj.getUTCFullYear(), rj.getUTCMonth(), rj.getUTCDate()));
-        pushWindow('roshJodesh', rjDay, rjDay);
+        const conjunctionDay = new Date(Date.UTC(rj.getUTCFullYear(), rj.getUTCMonth(), rj.getUTCDate()));
+        const dayOne = addDaysUTC(conjunctionDay, 1);
+        pushWindow('roshJodesh', dayOne, dayOne);
     }
 
     return windows;
 }
 
-function getActiveMoedimAt(now = new Date(), switchHour = 20, switchMinute = 0) {
+function getActiveMoedimAt(now = new Date(), switchHour = 18, switchMinute = 0) {
     const nowMs = new Date(now).getTime();
     const art = getArgentinaParts(now);
     const yearsToCheck = [art.year - 1, art.year, art.year + 1];
@@ -279,7 +290,7 @@ function getActiveMoedimAt(now = new Date(), switchHour = 20, switchMinute = 0) 
 /**
  * Para el panel admin: próxima fecha de cada Moed desde `now`.
  */
-function getNextMoedDatesMap(now = new Date(), switchHour = 20, switchMinute = 0) {
+function getNextMoedDatesMap(now = new Date(), switchHour = 18, switchMinute = 0) {
     const nowMs = new Date(now).getTime();
     const art = getArgentinaParts(now);
     const all = [];
@@ -297,7 +308,7 @@ function getNextMoedDatesMap(now = new Date(), switchHour = 20, switchMinute = 0
             map[m.key] = {
                 ...currentOrNext,
                 isNow,
-                startLabel: `${formatDateEs(currentOrNext.startDateKey)} ${timeStr}`,
+                startLabel: `${formatDateEs(currentOrNext.openDateKey || currentOrNext.startDateKey)} ${timeStr}`,
                 endLabel: `${formatDateEs(currentOrNext.closeDateKey || currentOrNext.endDateKey)} ${timeStr}`,
                 rangeLabel: currentOrNext.startDateKey === currentOrNext.endDateKey
                     ? formatDateEs(currentOrNext.startDateKey)
@@ -312,7 +323,7 @@ function getNextMoedDatesMap(now = new Date(), switchHour = 20, switchMinute = 0
  * Para el panel admin: próxima fecha de activación (Sábado 20:00 hs ART anterior al Shabat de lectura)
  * para cada una de las 54 Parashot.
  */
-function getNextParashaDatesMap(now = new Date(), switchHour = 20, switchMinute = 0) {
+function getNextParashaDatesMap(now = new Date(), switchHour = 18, switchMinute = 0) {
     const { parashaSchedule } = loadCalendarCore();
     const activeShabatKey = getActiveShabatDateKey(now, switchHour, switchMinute);
     const map = {};
@@ -358,10 +369,22 @@ async function getSchedulerSettings() {
     } catch (e) {
         settings = {};
     }
+    // Migración única: el cambio de portadas pasa a las 18:00 hs (inicio del día bíblico al atardecer)
+    if (settings.hero_cover_switch_migrated_18 !== '1') {
+        try {
+            await SiteSettings.set('hero_cover_switch_hour_art', '18');
+            await SiteSettings.set('hero_cover_switch_minute_art', '0');
+            await SiteSettings.set('hero_cover_switch_migrated_18', '1');
+            settings.hero_cover_switch_hour_art = '18';
+            settings.hero_cover_switch_minute_art = '0';
+        } catch (e) {
+            console.warn('⚠️ Aviso migración horario portadas 18:00:', e.message);
+        }
+    }
     const enabled = settings.hero_auto_cover_enabled !== '0';
     const rawHour = parseInt(settings.hero_cover_switch_hour_art, 10);
     const rawMin = parseInt(settings.hero_cover_switch_minute_art, 10);
-    const switchHour = Number.isFinite(rawHour) && rawHour >= 0 && rawHour <= 23 ? rawHour : 20;
+    const switchHour = Number.isFinite(rawHour) && rawHour >= 0 && rawHour <= 23 ? rawHour : 18;
     const switchMinute = Number.isFinite(rawMin) && rawMin >= 0 && rawMin <= 59 ? rawMin : 0;
     return { enabled, switchHour, switchMinute };
 }
@@ -424,7 +447,7 @@ async function resolveActiveHeroCover(now = new Date(), { bypassCache = false } 
             }
         }
 
-        // 3. Porción Semanal (Parashá) activa (cambia Sábado 20:00 hs ART)
+        // 3. Porción Semanal (Parashá) activa (cambia Sábado 18:00 hs ART)
         if (!matchedCover && activeParasha && Array.isArray(activeParasha.numbers)) {
             const parashaMap = new Map(
                 activeSchedules.filter(s => s.trigger_type === 'parasha' && s.image_url).map(s => [String(s.trigger_key), s])

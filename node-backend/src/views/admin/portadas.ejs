@@ -35,7 +35,7 @@
                 <i class="bi bi-calendar2-range me-2 text-warning"></i>Portadas Programadas del Home
             </h1>
             <p class="text-white-50 mb-0">
-                Programa las imágenes de fondo de la portada principal por <strong>Porciones Semanales (Parashot)</strong> y <strong>Santas Convocaciones (Moedim)</strong>. El cambio se realiza automáticamente al finalizar el Shabat (<strong class="text-warning">Sábado <%= st.switchTimeLabel || '20:00 hs (Argentina)' %></strong>).
+                Programa las imágenes de fondo de la portada principal por <strong>Porciones Semanales (Parashot)</strong> y <strong>Santas Convocaciones (Moedim)</strong>. El cambio se realiza automáticamente al atardecer, cuando comienza el día bíblico (<strong class="text-warning"><%= st.switchTimeLabel || '18:00 hs (Argentina)' %></strong>): las Parashot cambian el Sábado a esa hora y los Moedim se activan desde la víspera a esa hora hasta la misma hora de su último día.
             </p>
         </div>
         <div class="d-flex gap-2 flex-wrap">

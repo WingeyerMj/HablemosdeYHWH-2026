@@ -50,7 +50,7 @@ const homeController = {
                     }
                 }
 
-                // 1b. Aplicar Portada Programada del Hero (Moedim / Santas Convocaciones y Parashá Semanal - Sáb 20:00 hs ART)
+                // 1b. Aplicar Portada Programada del Hero (Moedim / Santas Convocaciones y Parashá Semanal - Sáb 18:00 hs ART)
                 try {
                     const { resolveActiveHeroCover } = require('../utils/heroCoverScheduler');
                     const heroSchedule = await resolveActiveHeroCover();
