@@ -61,6 +61,12 @@
                         <span class="badge bg-danger rounded-pill px-2 py-1 shadow-sm" style="font-size: 0.72rem;"><%= pendingCommentsCount %></span>
                     <% } %>
                 </a>
+                <a href="/admin/tefilot" class="<%= (typeof activePage !== 'undefined' && activePage === 'tefilot') ? 'active' : '' %> d-flex align-items-center justify-content-between">
+                    <span><i class="bi bi-bookmark-heart-fill text-warning me-2"></i>Tefilot (Oraciones)</span>
+                    <% if (typeof activeTefilotCount !== 'undefined' && activeTefilotCount > 0) { %>
+                        <span class="badge bg-warning text-dark rounded-pill px-2 py-1 shadow-sm" style="font-size: 0.72rem;"><%= activeTefilotCount %></span>
+                    <% } %>
+                </a>
                 <% if (typeof role !== 'undefined' && role === 'admin') { %>
                     <a href="/admin/dashboard#pills-team" data-tab-target="#pills-team"><i class="bi bi-person-badge"></i> Equipo</a>
                     <a href="/admin/dashboard#pills-testimonials" data-tab-target="#pills-testimonials"><i class="bi bi-star"></i> Testimonios</a>

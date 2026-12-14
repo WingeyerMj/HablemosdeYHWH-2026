@@ -51,6 +51,7 @@ const isAdmin = isStaff;
 router.use(async (req, res, next) => {
     res.locals.activePage = ''; // Inicializar siempre
     res.locals.pendingCommentsCount = 0;
+    res.locals.activeTefilotCount = 0;
     if (req.session.userId) {
         res.locals.username = req.session.username;
         res.locals.role = req.session.role;
@@ -59,6 +60,7 @@ router.use(async (req, res, next) => {
         const path = req.path;
         if (path === '/dashboard') res.locals.activePage = 'dashboard';
         else if (path.includes('/comentarios')) res.locals.activePage = 'comentarios';
+        else if (path.includes('/tefilot')) res.locals.activePage = 'tefilot';
         else if (path.includes('/semillas-articulos')) res.locals.activePage = 'semillas-articulos';
         else if (path.includes('/aliyot')) res.locals.activePage = 'aliyot';
         else if (path.includes('/dynamic-sections')) res.locals.activePage = 'dynamic-sections';
@@ -81,6 +83,12 @@ router.use(async (req, res, next) => {
         } catch (e) {
             res.locals.pendingCommentsCount = 0;
         }
+        try {
+            const Tefila = require('../models/Tefila');
+            res.locals.activeTefilotCount = await Tefila.getActivePrayerCount();
+        } catch (e) {
+            res.locals.activeTefilotCount = 0;
+        }
     }
     next();
 });
@@ -99,6 +107,13 @@ router.post('/comentarios/unapprove/:id', isAuthenticated, adminController.unapp
 router.post('/comentarios/reply/:id', isAuthenticated, adminController.replyComment);
 router.post('/comentarios/delete-reply/:id', isAuthenticated, adminController.deleteReply);
 router.post('/comentarios/delete/:id', isAuthenticated, adminController.deleteComment);
+
+// Tefilot (Peticiones de Oración - Santiago 5:16)
+router.get('/tefilot', isAuthenticated, adminController.tefilotPage);
+router.post('/tefilot/approve/:id', isAuthenticated, adminController.toggleTefilaApproval);
+router.post('/tefilot/answered/:id', isAuthenticated, adminController.toggleTefilaAnswered);
+router.post('/tefilot/reply/:id', isAuthenticated, adminController.replyTefila);
+router.post('/tefilot/delete/:id', isAuthenticated, adminController.deleteTefila);
 
 // Parashot (Solo Admin)
 router.post('/parashot/create', isAuthenticated, isAdmin, upload.fields([

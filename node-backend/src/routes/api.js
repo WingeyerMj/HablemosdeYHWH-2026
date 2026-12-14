@@ -10,6 +10,7 @@ const db = require('../config/db');
 const Subscriber = require('../models/Subscriber');
 const TorahVivienteDownload = require('../models/TorahVivienteDownload');
 const MusicTrack = require('../models/MusicTrack');
+const Tefila = require('../models/Tefila');
 
 // Configurar transporte de Gmail
 const transporter = nodemailer ? nodemailer.createTransport({
@@ -622,6 +623,148 @@ router.post('/musica/:id/play', async (req, res) => {
         res.json({ ok: true });
     } catch (e) {
         res.json({ ok: false });
+    }
+});
+
+// ============================================================
+// Tefilot (Lista de Oraciones - Santiago 5:16)
+// ============================================================
+function stripHtmlTags(str) {
+    return String(str || '').replace(/<[^>]*>/g, '').replace(/\u0000/g, '').trim();
+}
+
+router.get('/tefilot', async (req, res) => {
+    try {
+        const forwarded = req.headers['x-forwarded-for'];
+        const ip = forwarded ? forwarded.split(',')[0].trim() : (req.socket?.remoteAddress || req.ip || '');
+        const category = typeof req.query.category === 'string' ? req.query.category.trim() : '';
+        const status = typeof req.query.status === 'string' ? req.query.status.trim() : '';
+        const [items, stats] = await Promise.all([
+            Tefila.getPublicList({ category, status, ip, limit: 100 }),
+            Tefila.getPublicStats()
+        ]);
+        res.json({ ok: true, items, stats });
+    } catch (error) {
+        console.error('Error GET /api/tefilot:', error.message);
+        res.status(500).json({ ok: false, error: 'No se pudo cargar la lista de tefilot.' });
+    }
+});
+
+router.post('/tefilot', async (req, res) => {
+    try {
+        const forwarded = req.headers['x-forwarded-for'];
+        const ip = forwarded ? forwarded.split(',')[0].trim() : (req.socket?.remoteAddress || req.ip || 'unknown');
+        const {
+            author_name,
+            is_anonymous,
+            category,
+            request_text,
+            is_public,
+            hp_field,
+            b_company_url
+        } = req.body || {};
+
+        if (hp_field || b_company_url) {
+            return res.json({ ok: true, is_public: true, message: 'Tu tefilá fue recibida. ¡Shalom!' });
+        }
+
+        if (rateLimit(`tefila_${ip}`, 60000, 5)) {
+            return res.status(429).json({ ok: false, error: 'Has enviado varias peticiones seguidas. Por favor aguarda un minuto.' });
+        }
+
+        const cleanText = stripHtmlTags(request_text);
+        if (!cleanText || cleanText.length < 8) {
+            return res.status(400).json({ ok: false, error: 'Por favor escribe tu petición de oración con al menos 8 caracteres.' });
+        }
+        if (cleanText.length > 1500) {
+            return res.status(400).json({ ok: false, error: 'La petición es demasiado extensa (máximo 1500 caracteres).' });
+        }
+
+        const anonFlag = is_anonymous === true || is_anonymous === 'true' || is_anonymous === '1' || is_anonymous === 'on';
+        const publicFlag = !(is_public === false || is_public === 'false' || is_public === '0');
+        const cleanAuthor = anonFlag ? 'Anónimo' : (stripHtmlTags(author_name).slice(0, 100) || 'Anónimo');
+        const cleanCategory = Tefila.normalizeCategory(category);
+
+        const newId = await Tefila.create({
+            author_name: cleanAuthor,
+            is_anonymous: anonFlag,
+            category: cleanCategory,
+            request_text: cleanText,
+            is_public: publicFlag,
+            ip_address: ip
+        });
+
+        // Aviso opcional por correo si está configurado SMTP Gmail
+        if (process.env.GMAIL_APP_PASSWORD && nodemailer) {
+            try {
+                await transporter.sendMail({
+                    from: `"Tefilot - Hablemos de YHWH" <${process.env.GMAIL_USER || 'hablemosdeyhwh2024@gmail.com'}>`,
+                    to: process.env.GMAIL_USER || 'hablemosdeyhwh2024@gmail.com',
+                    subject: `[Nueva Tefilá · ${cleanCategory}] ${publicFlag ? 'Pública' : 'Privada'}`,
+                    html: `
+                        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #d4b895; border-radius: 10px; overflow: hidden;">
+                            <div style="background: #1a1510; color: #f5cf7c; padding: 18px 22px;">
+                                <h2 style="margin: 0; font-size: 18px;">Nueva Tefilá (Petición de Oración)</h2>
+                                <p style="margin: 4px 0 0; color: #ddd; font-size: 13px;">Santiago 5:16 · Lista de Oración Congregacional</p>
+                            </div>
+                            <div style="padding: 20px 22px; background: #faf8f5; color: #222;">
+                                <p><strong>Hermano/a:</strong> ${escapeHTML(cleanAuthor)}</p>
+                                <p><strong>Motivo:</strong> ${escapeHTML(cleanCategory)}</p>
+                                <p><strong>Visibilidad:</strong> ${publicFlag ? 'Visible en la Lista Pública de Oraciones' : 'Confidencial (Solo Intercesión del Equipo)'}</p>
+                                <hr style="border: 0; border-top: 1px solid #e5dccf; margin: 14px 0;">
+                                <p style="white-space: pre-wrap; line-height: 1.6;">${escapeHTML(cleanText)}</p>
+                            </div>
+                        </div>
+                    `
+                });
+            } catch (mailErr) {
+                console.warn('Aviso: no se pudo enviar correo de nueva tefilá:', mailErr.message);
+            }
+        }
+
+        let createdItem = null;
+        if (newId && publicFlag) {
+            const raw = await Tefila.getById(newId);
+            if (raw) {
+                createdItem = {
+                    ...raw,
+                    author_name: raw.is_anonymous ? 'Anónimo' : raw.author_name,
+                    has_prayed: false,
+                    category_meta: Tefila.getCategoryMeta(raw.category)
+                };
+            }
+        }
+
+        res.json({
+            ok: true,
+            id: newId,
+            is_public: publicFlag,
+            item: createdItem,
+            message: publicFlag
+                ? 'Tu tefilá fue agregada a la lista de oraciones. ¡Oramos contigo!'
+                : 'Tu tefilá privada fue recibida con confidencialidad por el equipo de intercesión.'
+        });
+    } catch (error) {
+        console.error('Error POST /api/tefilot:', error.message);
+        res.status(500).json({ ok: false, error: 'No se pudo guardar tu petición. Por favor intenta nuevamente.' });
+    }
+});
+
+router.post('/tefilot/:id/orar', async (req, res) => {
+    try {
+        const forwarded = req.headers['x-forwarded-for'];
+        const ip = forwarded ? forwarded.split(',')[0].trim() : (req.socket?.remoteAddress || req.ip || '0.0.0.0');
+        if (rateLimit(`tefila_orar_${ip}`, 60000, 40)) {
+            return res.status(429).json({ ok: false, error: 'Demasiadas acciones en poco tiempo.' });
+        }
+        const result = await Tefila.togglePray(req.params.id, ip);
+        if (!result) {
+            return res.status(404).json({ ok: false, error: 'Petición de oración no encontrada.' });
+        }
+        res.json({ ok: true, ...result });
+    } catch (error) {
+        console.error('Error POST /api/tefilot/:id/orar:', error.message);
+        res.status(500).json({ ok: false, error: 'No se pudo registrar tu oración.' });
     }
 });
 

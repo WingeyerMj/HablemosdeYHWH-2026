@@ -4479,6 +4479,88 @@ const adminController = {
             console.error('Error downloadHeroCover:', error);
             res.redirect('/admin/portadas?error=' + encodeURIComponent('No se pudo descargar la imagen de portada.'));
         }
+    },
+
+    // ============================================================
+    // GESTIÓN DE TEFILOT (PETICIONES DE ORACIÓN)
+    // ============================================================
+    tefilotPage: async (req, res) => {
+        try {
+            const Tefila = require('../models/Tefila');
+            const filter = typeof req.query.filter === 'string' ? req.query.filter : 'all';
+            const [items, stats] = await Promise.all([
+                Tefila.getAllAdmin(filter),
+                Tefila.getAdminStats()
+            ]);
+
+            res.render('admin/tefilot', {
+                title: 'Tefilot · Lista de Oraciones',
+                items,
+                stats,
+                currentFilter: filter,
+                msg: req.query.msg || null,
+                error: req.query.error || null
+            });
+        } catch (error) {
+            console.error('Error tefilotPage:', error);
+            res.redirect('/admin/dashboard?error=' + encodeURIComponent('No se pudo cargar la sección Tefilot.'));
+        }
+    },
+
+    toggleTefilaApproval: async (req, res) => {
+        const filter = req.body.filter || 'all';
+        try {
+            const Tefila = require('../models/Tefila');
+            const item = await Tefila.getById(req.params.id);
+            if (!item) return res.redirect(`/admin/tefilot?filter=${encodeURIComponent(filter)}&error=No+encontrada`);
+            const nextVal = !Boolean(item.is_approved);
+            await Tefila.setApproved(item.id, nextVal);
+            res.redirect(`/admin/tefilot?filter=${encodeURIComponent(filter)}&msg=${nextVal ? 'approved' : 'paused'}`);
+        } catch (error) {
+            console.error('Error toggleTefilaApproval:', error);
+            res.redirect(`/admin/tefilot?filter=${encodeURIComponent(filter)}&error=Error+actualizando+visibilidad`);
+        }
+    },
+
+    toggleTefilaAnswered: async (req, res) => {
+        const filter = req.body.filter || 'all';
+        try {
+            const Tefila = require('../models/Tefila');
+            const item = await Tefila.getById(req.params.id);
+            if (!item) return res.redirect(`/admin/tefilot?filter=${encodeURIComponent(filter)}&error=No+encontrada`);
+            const nextVal = !Boolean(item.is_answered);
+            await Tefila.setAnswered(item.id, nextVal);
+            res.redirect(`/admin/tefilot?filter=${encodeURIComponent(filter)}&msg=${nextVal ? 'answered' : 'praying'}`);
+        } catch (error) {
+            console.error('Error toggleTefilaAnswered:', error);
+            res.redirect(`/admin/tefilot?filter=${encodeURIComponent(filter)}&error=Error+actualizando+estado`);
+        }
+    },
+
+    replyTefila: async (req, res) => {
+        const filter = req.body.filter || 'all';
+        try {
+            const Tefila = require('../models/Tefila');
+            const note = String(req.body.pastoral_note || '').replace(/<[^>]*>/g, '').trim();
+            const author = req.session?.username || 'Equipo Pastoral';
+            await Tefila.savePastoralNote(req.params.id, note, author);
+            res.redirect(`/admin/tefilot?filter=${encodeURIComponent(filter)}&msg=replied`);
+        } catch (error) {
+            console.error('Error replyTefila:', error);
+            res.redirect(`/admin/tefilot?filter=${encodeURIComponent(filter)}&error=Error+guardando+nota`);
+        }
+    },
+
+    deleteTefila: async (req, res) => {
+        const filter = req.body.filter || 'all';
+        try {
+            const Tefila = require('../models/Tefila');
+            await Tefila.delete(req.params.id);
+            res.redirect(`/admin/tefilot?filter=${encodeURIComponent(filter)}&msg=deleted`);
+        } catch (error) {
+            console.error('Error deleteTefila:', error);
+            res.redirect(`/admin/tefilot?filter=${encodeURIComponent(filter)}&error=Error+eliminando+tefila`);
+        }
     }
 };
 

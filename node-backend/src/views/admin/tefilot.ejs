@@ -1,0 +1,232 @@
+<%- include('partials/_sidebar', { activePage: 'tefilot' }) %>
+
+<main class="col-md-10 main-content">
+    <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h1><i class="bi bi-bookmark-heart-fill text-warning me-2"></i>Tefilot · Lista de Oraciones</h1>
+            <p class="text-white-50 mb-0">Gestiona las peticiones de oración (tefilot públicas y confidenciales), acompáñalas con una palabra pastoral y marca testimonios respondidos (Santiago 5:16).</p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <a href="/tefilot" target="_blank" class="btn btn-sm btn-outline-warning rounded-pill px-3">
+                <i class="bi bi-box-arrow-up-right me-1"></i> Ver Sección Tefilot
+            </a>
+        </div>
+    </div>
+
+    <% if (typeof msg !== 'undefined' && msg) { %>
+        <div class="alert alert-success alert-dismissible fade show rounded-3 shadow-sm border-0 mb-4" role="alert" style="background: rgba(16, 185, 129, 0.15); border-left: 4px solid #10b981 !important; color: #6ee7b7;">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <% if (msg === 'answered') { %>
+                ¡Tefilá marcada como <strong>Respondida / Testimonio</strong>!
+            <% } else if (msg === 'praying') { %>
+                Tefilá devuelta al estado <strong>En Oración</strong>.
+            <% } else if (msg === 'approved') { %>
+                Tefilá habilitada / visible en la lista pública (si fue enviada como pública).
+            <% } else if (msg === 'paused') { %>
+                Tefilá pausada / oculta del muro público.
+            <% } else if (msg === 'replied') { %>
+                ¡Nota pastoral guardada con éxito!
+            <% } else if (msg === 'deleted') { %>
+                La tefilá fue eliminada permanentemente.
+            <% } else { %>
+                <%= msg %>
+            <% } %>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    <% } %>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+        <div class="alert alert-danger alert-dismissible fade show rounded-3 shadow-sm border-0 mb-4" role="alert" style="background: rgba(239, 68, 68, 0.15); border-left: 4px solid #ef4444 !important; color: #fca5a5;">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i><%= error %>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    <% } %>
+
+    <!-- Tarjetas de Resumen -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-sm-6">
+            <a href="/admin/tefilot?filter=praying" class="text-decoration-none">
+                <div class="card-stat h-100" style="<%= currentFilter === 'praying' ? 'border: 1.5px solid #f59e0b; background: rgba(245, 158, 11, 0.1);' : '' %>">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="small text-white-50 text-uppercase fw-semibold mb-1" style="font-size: 0.75rem;">En Oración Activa</div>
+                            <h2 class="mb-0 fw-bold text-warning"><%= stats.total - stats.answered %></h2>
+                        </div>
+                        <div class="stat-icon" style="background: rgba(245, 158, 11, 0.2); color: #f59e0b;">
+                            <i class="bi bi-heart-pulse"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2 small text-warning opacity-75">Total recibidas: <%= stats.total %></div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <a href="/admin/tefilot?filter=private" class="text-decoration-none">
+                <div class="card-stat h-100" style="<%= currentFilter === 'private' ? 'border: 1.5px solid #38bdf8; background: rgba(56, 189, 248, 0.1);' : '' %>">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="small text-white-50 text-uppercase fw-semibold mb-1" style="font-size: 0.75rem;">Privadas (Equipo)</div>
+                            <h2 class="mb-0 fw-bold text-info"><%= stats.privateOnly %></h2>
+                        </div>
+                        <div class="stat-icon" style="background: rgba(56, 189, 248, 0.2); color: #38bdf8;">
+                            <i class="bi bi-lock-fill"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2 small text-info opacity-75">Confidenciales · Solo liderazgo</div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <a href="/admin/tefilot?filter=answered" class="text-decoration-none">
+                <div class="card-stat h-100" style="<%= currentFilter === 'answered' ? 'border: 1.5px solid #10b981; background: rgba(16, 185, 129, 0.1);' : '' %>">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="small text-white-50 text-uppercase fw-semibold mb-1" style="font-size: 0.75rem;">Respondidas</div>
+                            <h2 class="mb-0 fw-bold text-success"><%= stats.answered %></h2>
+                        </div>
+                        <div class="stat-icon" style="background: rgba(16, 185, 129, 0.2); color: #10b981;">
+                            <i class="bi bi-stars"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2 small text-success opacity-75">Testimonios de fe</div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card-stat h-100">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="small text-white-50 text-uppercase fw-semibold mb-1" style="font-size: 0.75rem;">"Amén" de Congregantes</div>
+                        <h2 class="mb-0 fw-bold text-white"><%= stats.totalAmens %></h2>
+                    </div>
+                    <div class="stat-icon" style="background: rgba(236, 72, 153, 0.2); color: #f472b6;">
+                        <i class="bi bi-people-fill"></i>
+                    </div>
+                </div>
+                <div class="mt-2 small text-white-50">Públicas visibles: <%= stats.publicVisible %></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barra de Filtros -->
+    <div class="card bg-dark border-secondary shadow-sm mb-4" style="background: #141414 !important; border: 1px solid rgba(255,255,255,0.08) !important; border-radius: 12px;">
+        <div class="card-body p-3 d-flex flex-wrap gap-2 align-items-center justify-content-between">
+            <div class="btn-group flex-wrap" role="group">
+                <a href="/admin/tefilot?filter=all" class="btn btn-sm <%= currentFilter === 'all' ? 'btn-warning text-dark fw-bold' : 'btn-outline-secondary text-white' %>">Todas (<%= stats.total %>)</a>
+                <a href="/admin/tefilot?filter=praying" class="btn btn-sm <%= currentFilter === 'praying' ? 'btn-warning text-dark fw-bold' : 'btn-outline-secondary text-white' %>">En Oración (<%= stats.total - stats.answered %>)</a>
+                <a href="/admin/tefilot?filter=public" class="btn btn-sm <%= currentFilter === 'public' ? 'btn-success fw-bold' : 'btn-outline-secondary text-white' %>">Públicas (<%= stats.publicVisible %>)</a>
+                <a href="/admin/tefilot?filter=private" class="btn btn-sm <%= currentFilter === 'private' ? 'btn-info text-dark fw-bold' : 'btn-outline-secondary text-white' %>">Privadas (<%= stats.privateOnly %>)</a>
+                <a href="/admin/tefilot?filter=paused" class="btn btn-sm <%= currentFilter === 'paused' ? 'btn-secondary fw-bold' : 'btn-outline-secondary text-white' %>">Ocultas (<%= stats.paused %>)</a>
+                <a href="/admin/tefilot?filter=answered" class="btn btn-sm <%= currentFilter === 'answered' ? 'btn-success fw-bold' : 'btn-outline-secondary text-white' %>">Respondidas (<%= stats.answered %>)</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lista de Tefilot -->
+    <% if (items && items.length > 0) { %>
+        <div class="d-flex flex-column gap-3 mb-5">
+            <% items.forEach((item) => { %>
+                <%
+                    const dateStr = item.created_at ? new Date(item.created_at).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+                    const borderColor = !item.is_public ? '#38bdf8' : (item.is_answered ? '#10b981' : (item.is_approved ? '#d4a853' : '#6c757d'));
+                %>
+                <div class="card bg-dark border-secondary shadow-sm overflow-hidden"
+                     style="background: #141414 !important; border: 1px solid rgba(255,255,255,0.08) !important; border-left: 5px solid <%= borderColor %> !important; border-radius: 12px;">
+                    <div class="card-header py-3 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2"
+                         style="background: rgba(255,255,255,0.02); border-bottom: 1px solid rgba(255,255,255,0.06);">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold"
+                                 style="width: 40px; height: 40px; background: rgba(212,168,83,0.18); color: #f5cf7c;">
+                                <i class="bi <%= item.is_anonymous ? 'bi-incognito' : 'bi-person-fill' %>"></i>
+                            </div>
+                            <div>
+                                <div class="fw-bold text-white d-flex align-items-center gap-2 flex-wrap">
+                                    <span><%= item.author_name || 'Anónimo' %></span>
+                                    <% if (item.is_anonymous) { %>
+                                        <span class="badge bg-secondary bg-opacity-50 text-light" style="font-size: 0.7rem;">Anónimo</span>
+                                    <% } %>
+                                    <span class="badge rounded-pill" style="background: rgba(255,255,255,0.08); color: <%= item.category_meta?.color || '#d4b895' %>;">
+                                        <i class="bi <%= item.category_meta?.icon || 'bi-chat-heart' %> me-1"></i><%= item.category %>
+                                    </span>
+                                </div>
+                                <div class="small text-white-50"><%= dateStr %> · <i class="bi bi-heart-fill text-danger me-1"></i><%= item.pray_count || 0 %> Amén</div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <% if (!item.is_public) { %>
+                                <span class="badge bg-info text-dark"><i class="bi bi-lock-fill me-1"></i>Privada (Solo Equipo)</span>
+                            <% } else if (item.is_approved) { %>
+                                <span class="badge bg-success bg-opacity-75"><i class="bi bi-eye me-1"></i>Pública Visible</span>
+                            <% } else { %>
+                                <span class="badge bg-secondary"><i class="bi bi-eye-slash me-1"></i>Oculta del muro</span>
+                            <% } %>
+
+                            <% if (item.is_answered) { %>
+                                <span class="badge bg-success"><i class="bi bi-stars me-1"></i>Respondida</span>
+                            <% } else { %>
+                                <span class="badge bg-warning text-dark"><i class="bi bi-clock me-1"></i>En Oración</span>
+                            <% } %>
+                        </div>
+                    </div>
+
+                    <div class="card-body px-4 py-3">
+                        <p class="mb-3 text-light" style="white-space: pre-line; line-height: 1.65;"><%= item.request_text %></p>
+
+                        <!-- Nota Pastoral -->
+                        <form action="/admin/tefilot/reply/<%= item.id %>" method="POST" class="mb-3 p-3 rounded-3" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <input type="hidden" name="filter" value="<%= currentFilter %>">
+                            <label class="form-label small text-warning fw-semibold mb-1">
+                                <i class="bi bi-shield-check me-1"></i>Palabra de aliento / Nota Pastoral (visible solo si la tefilá es pública):
+                            </label>
+                            <div class="input-group input-group-sm">
+                                <textarea name="pastoral_note" rows="2" class="form-control bg-dark text-white border-secondary" maxlength="1200" placeholder="Ej: Oremos juntos confiando en Salmo 121. Estamos intercediendo por ti..."><%= item.pastoral_note || '' %></textarea>
+                                <button type="submit" class="btn btn-outline-warning px-3">Guardar Nota</button>
+                            </div>
+                        </form>
+
+                        <!-- Acciones -->
+                        <div class="d-flex flex-wrap gap-2 justify-content-end">
+                            <form action="/admin/tefilot/answered/<%= item.id %>" method="POST" class="d-inline">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                <input type="hidden" name="filter" value="<%= currentFilter %>">
+                                <button type="submit" class="btn btn-sm <%= item.is_answered ? 'btn-outline-warning' : 'btn-outline-success' %>">
+                                    <i class="bi <%= item.is_answered ? 'bi-arrow-counterclockwise' : 'bi-stars' %> me-1"></i>
+                                    <%= item.is_answered ? 'Marcar En Oración' : 'Marcar como Respondida' %>
+                                </button>
+                            </form>
+
+                            <% if (item.is_public) { %>
+                                <form action="/admin/tefilot/approve/<%= item.id %>" method="POST" class="d-inline">
+                                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                    <input type="hidden" name="filter" value="<%= currentFilter %>">
+                                    <button type="submit" class="btn btn-sm <%= item.is_approved ? 'btn-outline-secondary' : 'btn-outline-info' %>">
+                                        <i class="bi <%= item.is_approved ? 'bi-eye-slash' : 'bi-eye' %> me-1"></i>
+                                        <%= item.is_approved ? 'Ocultar del Muro' : 'Mostrar en el Muro' %>
+                                    </button>
+                                </form>
+                            <% } %>
+
+                            <form action="/admin/tefilot/delete/<%= item.id %>" method="POST" class="d-inline" onsubmit="return confirm('¿Eliminar permanentemente esta tefilá?');">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                <input type="hidden" name="filter" value="<%= currentFilter %>">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="bi bi-trash me-1"></i>Eliminar
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            <% }) %>
+        </div>
+    <% } else { %>
+        <div class="card bg-dark border-secondary text-center py-5 rounded-3" style="background: #141414 !important;">
+            <div class="card-body">
+                <i class="bi bi-bookmark-heart fs-1 text-warning opacity-50 d-block mb-3"></i>
+                <h5 class="text-white fw-bold">No hay tefilot en este filtro</h5>
+                <p class="text-white-50 mb-0">Cuando los visitantes envíen peticiones de oración desde /tefilot aparecerán aquí.</p>
+            </div>
+        </div>
+    <% } %>
+</main>

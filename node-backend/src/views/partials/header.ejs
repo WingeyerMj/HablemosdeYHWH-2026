@@ -56,6 +56,13 @@
                     </a>
                 </li>
 
+                <li>
+                    <a href="/tefilot" class="<%= typeof page !== 'undefined' && page === 'tefilot' ? 'active' : '' %>">
+                        <i class="bi bi-bookmark-heart-fill nav-ico"></i>
+                        <span>Tefilot</span>
+                    </a>
+                </li>
+
                 <li class="dropdown">
                     <a href="javascript:void(0);" class="dropdown-trigger <%= (typeof page !== 'undefined' && (page === 'ensenanzas' || page === 'about' || page === 'identidad')) || (typeof section !== 'undefined' && section && (section.slug === 'about' || section.slug === 'identidad' || section.slug === 'ensenanzas')) ? 'active' : '' %>">
                         <span class="nav-label-group">

@@ -1017,6 +1017,35 @@ const homeController = {
             console.error('Error en downloadMusicTrack:', error);
             next(error);
         }
+    },
+
+    tefilotPage: async (req, res, next) => {
+        try {
+            const Tefila = require('../models/Tefila');
+            const selectedCategory = typeof req.query.category === 'string' ? req.query.category.trim() : '';
+            const selectedStatus = typeof req.query.status === 'string' ? req.query.status.trim() : '';
+            const forwarded = req.headers['x-forwarded-for'];
+            const ip = forwarded ? forwarded.split(',')[0].trim() : (req.socket?.remoteAddress || req.ip || '');
+
+            const [tefilot, stats] = await Promise.all([
+                Tefila.getPublicList({ category: selectedCategory, status: selectedStatus, ip, limit: 100 }),
+                Tefila.getPublicStats()
+            ]);
+
+            res.render('tefilot', {
+                title: 'Tefilot · Lista de Oraciones - Hablemos de YHWH',
+                page: 'tefilot',
+                tefilot,
+                stats,
+                categories: Tefila.CATEGORIES,
+                selectedCategory,
+                selectedStatus,
+                layout: false
+            });
+        } catch (error) {
+            console.error('Error en tefilotPage:', error);
+            next(error);
+        }
     }
 };
 

@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<%- include('partials/head') %>
+
+<body class="tefilot-page">
+
+    <%- include('partials/header') %>
+
+    <main class="main position-relative overflow-hidden" style="background: radial-gradient(ellipse at 50% 8%, #261c12 0%, #140f0a 52%, #0b0805 100%); min-height: 100vh; color: #f8f5f0;">
+
+        <style>
+            .tefilot-hero-banner {
+                position: relative;
+                padding: 48px 0 40px;
+                background: linear-gradient(180deg, rgba(18, 13, 9, 0.92) 0%, rgba(30, 22, 14, 0.84) 100%);
+                border-bottom: 1px solid rgba(212, 168, 83, 0.35);
+            }
+            .hebrew-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                padding: 6px 14px;
+                border-radius: 999px;
+                background: rgba(212, 168, 83, 0.16);
+                border: 1px solid rgba(212, 168, 83, 0.45);
+                color: #f5cf7c;
+                font-size: 0.82rem;
+                font-weight: 700;
+                letter-spacing: 0.6px;
+            }
+            .hebrew-word {
+                font-family: 'Times New Roman', serif;
+                font-size: 1.08em;
+                color: #f5cf7c;
+                font-weight: 700;
+            }
+            .scripture-card {
+                background: linear-gradient(135deg, rgba(38, 28, 18, 0.92) 0%, rgba(22, 17, 12, 0.95) 100%);
+                border: 1px solid rgba(212, 168, 83, 0.45);
+                border-left: 5px solid #d4a853;
+                border-radius: 18px;
+                box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+            }
+            .tefilot-form-card {
+                background: rgba(25, 19, 13, 0.92);
+                border: 1px solid rgba(212, 184, 149, 0.25);
+                border-radius: 18px;
+                box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+            }
+            .tefilot-input {
+                background: rgba(14, 10, 7, 0.85) !important;
+                border: 1px solid rgba(212, 184, 149, 0.28) !important;
+                color: #f8f5f0 !important;
+                border-radius: 10px !important;
+            }
+            .tefilot-input:focus {
+                border-color: #d4a853 !important;
+                box-shadow: 0 0 0 0.2rem rgba(212, 168, 83, 0.2) !important;
+            }
+            .tefilot-input::placeholder {
+                color: rgba(248, 245, 240, 0.42);
+            }
+            .visibility-option {
+                cursor: pointer;
+                background: rgba(14, 10, 7, 0.65);
+                border: 1px solid rgba(212, 184, 149, 0.22);
+                border-radius: 12px;
+                transition: all 0.2s ease;
+            }
+            .visibility-option:has(input:checked) {
+                border-color: #d4a853;
+                background: rgba(212, 168, 83, 0.14);
+            }
+            .tefila-card {
+                background: linear-gradient(160deg, rgba(28, 22, 16, 0.94) 0%, rgba(19, 15, 11, 0.96) 100%);
+                border: 1px solid rgba(212, 184, 149, 0.2);
+                border-radius: 16px;
+                transition: transform 0.2s ease, border-color 0.2s ease;
+            }
+            .tefila-card:hover {
+                transform: translateY(-2px);
+                border-color: rgba(212, 168, 83, 0.45);
+            }
+            .tefila-card.is-answered {
+                border-color: rgba(16, 185, 129, 0.45);
+                background: linear-gradient(160deg, rgba(16, 42, 32, 0.65) 0%, rgba(19, 15, 11, 0.96) 100%);
+            }
+            .btn-amen-tefila {
+                background: rgba(212, 168, 83, 0.14);
+                border: 1px solid rgba(212, 168, 83, 0.45);
+                color: #f5cf7c;
+                border-radius: 999px;
+                padding: 7px 16px;
+                font-weight: 600;
+                font-size: 0.88rem;
+                transition: all 0.2s ease;
+            }
+            .btn-amen-tefila:hover,
+            .btn-amen-tefila.active {
+                background: #d4a853;
+                color: #16100a;
+                border-color: #d4a853;
+            }
+            .filter-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 6px 14px;
+                border-radius: 999px;
+                font-size: 0.84rem;
+                font-weight: 600;
+                text-decoration: none;
+                color: rgba(248, 245, 240, 0.78);
+                background: rgba(255, 255, 255, 0.05);
+                border: 1px solid rgba(212, 184, 149, 0.22);
+                transition: all 0.2s ease;
+            }
+            .filter-pill:hover,
+            .filter-pill.active {
+                background: rgba(212, 168, 83, 0.22);
+                color: #f5cf7c;
+                border-color: #d4a853;
+            }
+            .tefila-stat-pill {
+                background: rgba(255, 255, 255, 0.04);
+                border: 1px solid rgba(212, 168, 83, 0.28);
+                border-radius: 14px;
+                padding: 12px 16px;
+            }
+        </style>
+
+        <!-- Encabezado y Migas -->
+        <div class="page-title dark-background tefilot-hero-banner">
+            <div class="container d-lg-flex justify-content-between align-items-center">
+                <div>
+                    <div class="hebrew-badge mb-2">
+                        <i class="bi bi-bookmark-heart-fill"></i>
+                        <span>TEFILOT (<span dir="rtl">תְּפִלּוֹת</span>) · LISTA DE ORACIÓN CONGREGACIONAL</span>
+                    </div>
+                    <h1 class="mb-2 text-white fw-bold" style="font-size: 2.3rem;">
+                        Tefilot — Peticiones de Oración
+                    </h1>
+                    <p class="text-white-50 mb-0" style="max-width: 720px;">
+                        En hebreo, una oración individual se llama <strong class="text-warning">Tefilá</strong> (<span class="hebrew-word" dir="rtl">תְּפִלָּה</span>) y en plural <strong class="text-warning">Tefilot</strong> (<span class="hebrew-word" dir="rtl">תְּפִלּוֹת</span>).
+                        Comparte aquí tu motivo de oración para que levantemos clamor juntos como un solo cuerpo en Yeshúa.
+                    </p>
+                </div>
+                <nav class="breadcrumbs mt-3 mt-lg-0">
+                    <ol>
+                        <li><a href="/">Inicio</a></li>
+                        <li class="current">Tefilot</li>
+                    </ol>
+                </nav>
+            </div>
+        </div>
+
+        <section class="section" style="padding: 36px 0 80px; background: transparent;">
+            <div class="container">
+
+                <!-- Reflexión Bíblica: Santiago 5:16 -->
+                <div class="scripture-card p-4 p-md-5 mb-5">
+                    <div class="row align-items-center g-4">
+                        <div class="col-lg-8">
+                            <div class="d-flex align-items-center gap-2 text-warning fw-bold text-uppercase small mb-2" style="letter-spacing: 1px;">
+                                <i class="bi bi-book-half"></i> Reflexión Bíblica · Santiago (Yaacov) 5:16
+                            </div>
+                            <blockquote class="mb-3" style="font-size: 1.32rem; line-height: 1.6; color: #fff6e5; font-style: italic;">
+                                «Confesaos vuestras ofensas unos a otros, y <span style="color: #f5cf7c; font-weight: 700;">orad unos por otros, para que seáis sanados</span>. La oración eficaz del justo puede mucho.»
+                            </blockquote>
+                            <p class="mb-0 text-white-50" style="line-height: 1.7;">
+                                La <strong class="text-white">Tefilá</strong> no es un acto solitario: la Escritura nos invita a llevar las cargas los unos de los otros (Gálatas 6:2) y a interceder con sinceridad, fe y humildad delante de <strong class="text-warning">YHWH</strong>. Cuando un hermano comparte su petición en esta lista de <strong class="text-warning">Tefilot</strong>, toda la congregación se une en acuerdo delante del Padre Celestial, confiando en Su sanidad, guía y fidelidad.
+                            </p>
+                        </div>
+                        <div class="col-lg-4">
+                            <div class="row g-2 text-center">
+                                <div class="col-4 col-lg-12">
+                                    <div class="tefila-stat-pill d-flex flex-column flex-lg-row justify-content-between align-items-center">
+                                        <span class="small text-white-50"><i class="bi bi-list-check text-warning me-1"></i> Tefilot Públicas</span>
+                                        <strong class="fs-4 text-warning" id="statPublicTotal"><%= stats ? stats.publicTotal : 0 %></strong>
+                                    </div>
+                                </div>
+                                <div class="col-4 col-lg-12">
+                                    <div class="tefila-stat-pill d-flex flex-column flex-lg-row justify-content-between align-items-center">
+                                        <span class="small text-white-50"><i class="bi bi-heart-fill text-danger me-1"></i> Oraciones ("Amén")</span>
+                                        <strong class="fs-4 text-white" id="statTotalPrayers"><%= stats ? stats.totalPrayers : 0 %></strong>
+                                    </div>
+                                </div>
+                                <div class="col-4 col-lg-12">
+                                    <div class="tefila-stat-pill d-flex flex-column flex-lg-row justify-content-between align-items-center">
+                                        <span class="small text-white-50"><i class="bi bi-stars text-success me-1"></i> Respondidas</span>
+                                        <strong class="fs-4 text-success" id="statPublicAnswered"><%= stats ? stats.publicAnswered : 0 %></strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-4 align-items-start">
+
+                    <!-- COLUMNA IZQUIERDA: FORMULARIO PARA ESCRIBIR UNA TEFILÁ -->
+                    <div class="col-lg-5">
+                        <div class="tefilot-form-card p-4 position-sticky" style="top: 95px;">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 42px; height: 42px; background: rgba(212, 168, 83, 0.18); color: #f5cf7c;">
+                                    <i class="bi bi-pencil-square fs-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="h5 fw-bold text-white mb-0">Escribir una Tefilá</h3>
+                                    <small class="text-white-50">Deja tu petición para nuestra lista de oración</small>
+                                </div>
+                            </div>
+
+                            <hr style="border-color: rgba(212, 184, 149, 0.18);">
+
+                            <form id="tefilaForm" novalidate>
+                                <input type="text" name="b_company_url" style="position:absolute; left:-9999px; opacity:0; height:0; width:0;" tabindex="-1" autocomplete="off">
+
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label for="tefilaAuthor" class="form-label small fw-semibold text-white-50 mb-0">Tu Nombre</label>
+                                        <div class="form-check form-switch mb-0">
+                                            <input class="form-check-input" type="checkbox" id="tefilaAnonymous" name="is_anonymous">
+                                            <label class="form-check-label small text-warning" for="tefilaAnonymous">Enviar como Anónimo</label>
+                                        </div>
+                                    </div>
+                                    <input type="text" id="tefilaAuthor" name="author_name" class="form-control tefilot-input" maxlength="100" placeholder="Ej: Miriam / Familia Gómez">
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="tefilaCategory" class="form-label small fw-semibold text-white-50">Motivo / Categoría de la Tefilá</label>
+                                    <select id="tefilaCategory" name="category" class="form-select tefilot-input" required>
+                                        <% categories.forEach(cat => { %>
+                                            <option value="<%= cat.key %>"><%= cat.label %></option>
+                                        <% }) %>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label for="tefilaRequestText" class="form-label small fw-semibold text-white-50 mb-0">Tu Petición de Oración <span class="text-danger">*</span></label>
+                                        <small class="text-white-50" id="tefilaCharCount">0 / 1500</small>
+                                    </div>
+                                    <textarea id="tefilaRequestText" name="request_text" rows="4" maxlength="1500" class="form-control tefilot-input" required placeholder="Escribe aquí tu petición o acción de gracias para que estemos orando..."></textarea>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold text-white-50 d-block mb-2">¿Dónde deseas incluir esta petición?</label>
+                                    <div class="d-grid gap-2">
+                                        <label class="visibility-option p-2 px-3 d-flex align-items-start gap-2">
+                                            <input class="form-check-input mt-1" type="radio" name="is_public" value="true" checked>
+                                            <div>
+                                                <div class="fw-semibold text-white small"><i class="bi bi-people-fill text-warning me-1"></i> Lista Pública de Tefilot</div>
+                                                <div class="text-white-50" style="font-size: 0.78rem;">Aparecerá en el muro para que todos los hermanos puedan orar y decir "Amén".</div>
+                                            </div>
+                                        </label>
+                                        <label class="visibility-option p-2 px-3 d-flex align-items-start gap-2">
+                                            <input class="form-check-input mt-1" type="radio" name="is_public" value="false">
+                                            <div>
+                                                <div class="fw-semibold text-white small"><i class="bi bi-lock-fill text-info me-1"></i> Privada (Solo Equipo de Intercesión)</div>
+                                                <div class="text-white-50" style="font-size: 0.78rem;">No se publica en la web; queda reservada para la oración del liderazgo.</div>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div id="tefilaFormFeedback" class="alert d-none rounded-3 small py-2 px-3 mb-3" role="status" aria-live="polite"></div>
+
+                                <button type="submit" id="tefilaSubmitBtn" class="btn w-100 fw-bold py-2 rounded-pill" style="background: linear-gradient(135deg, #d4a853 0%, #b88b37 100%); color: #140f0a; border: none;">
+                                    <i class="bi bi-send-heart me-1"></i> Enviar mi Tefilá
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- COLUMNA DERECHA: LISTA / MURO DE TEFILOT -->
+                    <div class="col-lg-7">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <h2 class="h4 fw-bold text-white mb-0">
+                                <i class="bi bi-journal-bookmark-fill text-warning me-2"></i>Lista de Tefilot
+                            </h2>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a href="/tefilot<%= selectedCategory ? '?category=' + encodeURIComponent(selectedCategory) : '' %>" class="filter-pill <%= !selectedStatus ? 'active' : '' %>">Todas</a>
+                                <a href="/tefilot?status=praying<%= selectedCategory ? '&category=' + encodeURIComponent(selectedCategory) : '' %>" class="filter-pill <%= selectedStatus === 'praying' ? 'active' : '' %>">En Oración</a>
+                                <a href="/tefilot?status=answered<%= selectedCategory ? '&category=' + encodeURIComponent(selectedCategory) : '' %>" class="filter-pill <%= selectedStatus === 'answered' ? 'active' : '' %>"><i class="bi bi-stars"></i> Respondidas</a>
+                            </div>
+                        </div>
+
+                        <!-- Filtro por Categorías -->
+                        <div class="d-flex flex-wrap gap-2 mb-4">
+                            <a href="/tefilot<%= selectedStatus ? '?status=' + encodeURIComponent(selectedStatus) : '' %>" class="filter-pill <%= !selectedCategory ? 'active' : '' %>">
+                                Todas las áreas
+                            </a>
+                            <% categories.forEach(cat => { %>
+                                <a href="/tefilot?category=<%= encodeURIComponent(cat.key) %><%= selectedStatus ? '&status=' + encodeURIComponent(selectedStatus) : '' %>"
+                                   class="filter-pill <%= selectedCategory === cat.key ? 'active' : '' %>">
+                                    <i class="bi <%= cat.icon %>"></i> <%= cat.key %>
+                                </a>
+                            <% }) %>
+                        </div>
+
+                        <div id="tefilotListContainer" class="d-grid gap-3">
+                            <% const itemsList = Array.isArray(tefilot) ? tefilot : []; %>
+                            <% if (itemsList.length === 0) { %>
+                                <div id="tefilotEmptyState" class="text-center py-5 rounded-4 border" style="background: rgba(25, 19, 13, 0.72); border-color: rgba(212, 184, 149, 0.22) !important;">
+                                    <i class="bi bi-heart-pulse fs-1 d-block mb-3 text-warning opacity-75"></i>
+                                    <h4 class="text-white fw-bold">Aún no hay tefilot en esta vista</h4>
+                                    <p class="text-white-50 mb-0">Sé el primero en compartir una petición de oración usando el formulario.</p>
+                                </div>
+                            <% } else { %>
+                                <% itemsList.forEach(item => { %>
+                                    <%
+                                        const meta = item.category_meta || { icon: 'bi-chat-heart', color: '#d4b895' };
+                                        const createdFormatted = item.created_at ? new Date(item.created_at).toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+                                    %>
+                                    <article class="tefila-card p-4 <%= item.is_answered ? 'is-answered' : '' %>" data-tefila-id="<%= item.id %>">
+                                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <span class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold"
+                                                      style="width: 36px; height: 36px; background: rgba(212, 168, 83, 0.18); color: #f5cf7c; border: 1px solid rgba(212, 168, 83, 0.35);">
+                                                    <i class="bi <%= item.is_anonymous ? 'bi-incognito' : 'bi-person-fill' %>"></i>
+                                                </span>
+                                                <div>
+                                                    <div class="fw-bold text-white"><%= item.author_name || 'Anónimo' %></div>
+                                                    <div class="text-white-50" style="font-size: 0.78rem;"><%= createdFormatted %></div>
+                                                </div>
+                                            </div>
+                                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                                <span class="badge rounded-pill px-2 py-1" style="background: rgba(255,255,255,0.08); color: <%= meta.color %>; border: 1px solid <%= meta.color %>44;">
+                                                    <i class="bi <%= meta.icon %> me-1"></i><%= item.category %>
+                                                </span>
+                                                <% if (item.is_answered) { %>
+                                                    <span class="badge rounded-pill bg-success bg-opacity-25 text-success border border-success border-opacity-50 px-2 py-1">
+                                                        <i class="bi bi-stars me-1"></i>Respondida
+                                                    </span>
+                                                <% } %>
+                                            </div>
+                                        </div>
+
+                                        <p class="mb-3 text-light" style="white-space: pre-line; line-height: 1.65; font-size: 0.98rem;"><%= item.request_text %></p>
+
+                                        <% if (item.pastoral_note) { %>
+                                            <div class="p-3 rounded-3 mb-3" style="background: rgba(212, 168, 83, 0.1); border-left: 3px solid #d4a853;">
+                                                <div class="small fw-bold text-warning mb-1">
+                                                    <i class="bi bi-shield-check me-1"></i><%= item.pastoral_author || 'Equipo Pastoral' %>:
+                                                </div>
+                                                <div class="small text-white-50" style="white-space: pre-line;"><%= item.pastoral_note %></div>
+                                            </div>
+                                        <% } %>
+
+                                        <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color: rgba(212, 184, 149, 0.14) !important;">
+                                            <span class="small text-white-50">
+                                                <i class="bi bi-people me-1 text-warning"></i>Unidos en tefilá
+                                            </span>
+                                            <button type="button"
+                                                    class="btn-amen-tefila <%= item.has_prayed ? 'active' : '' %>"
+                                                    data-id="<%= item.id %>"
+                                                    onclick="toggleTefilaAmen(this)">
+                                                <i class="bi <%= item.has_prayed ? 'bi-heart-fill' : 'bi-heart' %> me-1"></i>
+                                                <span class="amen-label"><%= item.has_prayed ? 'Oramos juntos · Amén' : 'Amén · Oro por esto' %></span>
+                                                <span class="badge rounded-pill ms-1 bg-dark text-warning border border-warning border-opacity-50 amen-count"><%= item.pray_count || 0 %></span>
+                                            </button>
+                                        </div>
+                                    </article>
+                                <% }) %>
+                            <% } %>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <%- include('partials/footer') %>
+
+    <script>
+        (function () {
+            const anonCheckbox = document.getElementById('tefilaAnonymous');
+            const authorInput = document.getElementById('tefilaAuthor');
+            const requestInput = document.getElementById('tefilaRequestText');
+            const charCountEl = document.getElementById('tefilaCharCount');
+            const form = document.getElementById('tefilaForm');
+            const feedbackEl = document.getElementById('tefilaFormFeedback');
+            const submitBtn = document.getElementById('tefilaSubmitBtn');
+            const listContainer = document.getElementById('tefilotListContainer');
+
+            if (anonCheckbox && authorInput) {
+                anonCheckbox.addEventListener('change', function () {
+                    if (this.checked) {
+                        authorInput.dataset.prev = authorInput.value;
+                        authorInput.value = 'Anónimo';
+                        authorInput.disabled = true;
+                    } else {
+                        authorInput.disabled = false;
+                        authorInput.value = authorInput.dataset.prev || '';
+                    }
+                });
+            }
+
+            if (requestInput && charCountEl) {
+                requestInput.addEventListener('input', function () {
+                    charCountEl.textContent = `${this.value.length} / 1500`;
+                });
+            }
+
+            function buildTefilaCardElement(item) {
+                const article = document.createElement('article');
+                article.className = 'tefila-card p-4';
+                article.setAttribute('data-tefila-id', String(item.id));
+                const meta = item.category_meta || { icon: 'bi-chat-heart', color: '#d4b895' };
+
+                const topRow = document.createElement('div');
+                topRow.className = 'd-flex flex-wrap justify-content-between align-items-start gap-2 mb-2';
+
+                const authorWrap = document.createElement('div');
+                authorWrap.className = 'd-flex align-items-center gap-2';
+
+                const avatar = document.createElement('span');
+                avatar.className = 'rounded-circle d-inline-flex align-items-center justify-content-center fw-bold';
+                avatar.style.cssText = 'width: 36px; height: 36px; background: rgba(212, 168, 83, 0.18); color: #f5cf7c; border: 1px solid rgba(212, 168, 83, 0.35);';
+                const avatarIcon = document.createElement('i');
+                avatarIcon.className = 'bi ' + (item.is_anonymous ? 'bi-incognito' : 'bi-person-fill');
+                avatar.appendChild(avatarIcon);
+
+                const authorMeta = document.createElement('div');
+                const authorTitle = document.createElement('div');
+                authorTitle.className = 'fw-bold text-white';
+                authorTitle.textContent = item.author_name || 'Anónimo';
+                const dateDiv = document.createElement('div');
+                dateDiv.className = 'text-white-50';
+                dateDiv.style.fontSize = '0.78rem';
+                dateDiv.textContent = 'Recién publicada';
+                authorMeta.appendChild(authorTitle);
+                authorMeta.appendChild(dateDiv);
+
+                authorWrap.appendChild(avatar);
+                authorWrap.appendChild(authorMeta);
+
+                const catBadge = document.createElement('span');
+                catBadge.className = 'badge rounded-pill px-2 py-1';
+                catBadge.style.background = 'rgba(255,255,255,0.08)';
+                catBadge.style.color = meta.color;
+                catBadge.style.border = '1px solid ' + meta.color + '44';
+                const catIcon = document.createElement('i');
+                catIcon.className = 'bi ' + meta.icon + ' me-1';
+                catBadge.appendChild(catIcon);
+                catBadge.appendChild(document.createTextNode(item.category || 'Otra Petición'));
+
+                topRow.appendChild(authorWrap);
+                topRow.appendChild(catBadge);
+
+                const bodyP = document.createElement('p');
+                bodyP.className = 'mb-3 text-light';
+                bodyP.style.cssText = 'white-space: pre-line; line-height: 1.65; font-size: 0.98rem;';
+                bodyP.textContent = item.request_text || '';
+
+                const footerRow = document.createElement('div');
+                footerRow.className = 'd-flex justify-content-between align-items-center pt-2 border-top';
+                footerRow.style.borderColor = 'rgba(212, 184, 149, 0.14)';
+
+                const united = document.createElement('span');
+                united.className = 'small text-white-50';
+                united.innerHTML = '<i class="bi bi-people me-1 text-warning"></i>Unidos en tefilá';
+
+                const amenBtn = document.createElement('button');
+                amenBtn.type = 'button';
+                amenBtn.className = 'btn-amen-tefila';
+                amenBtn.dataset.id = String(item.id);
+                amenBtn.onclick = function () { toggleTefilaAmen(amenBtn); };
+                amenBtn.innerHTML = '<i class="bi bi-heart me-1"></i><span class="amen-label">Amén · Oro por esto</span> <span class="badge rounded-pill ms-1 bg-dark text-warning border border-warning border-opacity-50 amen-count">0</span>';
+
+                footerRow.appendChild(united);
+                footerRow.appendChild(amenBtn);
+
+                article.appendChild(topRow);
+                article.appendChild(bodyP);
+                article.appendChild(footerRow);
+                return article;
+            }
+
+            if (form) {
+                form.addEventListener('submit', async function (e) {
+                    e.preventDefault();
+                    if (form.dataset.busy === 'true') return;
+
+                    const isAnonymous = Boolean(anonCheckbox && anonCheckbox.checked);
+                    const authorName = isAnonymous ? 'Anónimo' : (authorInput ? authorInput.value.trim() : '');
+                    const category = document.getElementById('tefilaCategory')?.value || 'Otra Petición';
+                    const requestText = requestInput ? requestInput.value.trim() : '';
+                    const isPublicRadio = form.querySelector('input[name="is_public"]:checked');
+                    const isPublic = isPublicRadio ? isPublicRadio.value !== 'false' : true;
+                    const hp = form.querySelector('input[name="b_company_url"]')?.value || '';
+
+                    if (requestText.length < 8) {
+                        feedbackEl.className = 'alert alert-warning rounded-3 small py-2 px-3 mb-3';
+                        feedbackEl.textContent = 'Por favor escribe tu petición con al menos 8 caracteres.';
+                        return;
+                    }
+
+                    form.dataset.busy = 'true';
+                    submitBtn.disabled = true;
+                    feedbackEl.className = 'alert alert-secondary rounded-3 small py-2 px-3 mb-3';
+                    feedbackEl.textContent = 'Enviando tu tefilá...';
+
+                    try {
+                        const res = await fetch('/api/tefilot', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                author_name: authorName,
+                                is_anonymous: isAnonymous,
+                                category,
+                                request_text: requestText,
+                                is_public: isPublic,
+                                b_company_url: hp
+                            })
+                        });
+                        const data = await res.json();
+                        if (!res.ok || !data.ok) {
+                            feedbackEl.className = 'alert alert-danger rounded-3 small py-2 px-3 mb-3';
+                            feedbackEl.textContent = data.error || 'No se pudo enviar la petición.';
+                            return;
+                        }
+
+                        feedbackEl.className = 'alert alert-success rounded-3 small py-2 px-3 mb-3';
+                        feedbackEl.textContent = data.message || 'Tu tefilá fue enviada.';
+                        requestInput.value = '';
+                        if (charCountEl) charCountEl.textContent = '0 / 1500';
+
+                        if (data.is_public && data.item && listContainer) {
+                            const emptyState = document.getElementById('tefilotEmptyState');
+                            if (emptyState) emptyState.remove();
+                            const card = buildTefilaCardElement(data.item);
+                            listContainer.prepend(card);
+                            const statPub = document.getElementById('statPublicTotal');
+                            if (statPub) statPub.textContent = String((parseInt(statPub.textContent, 10) || 0) + 1);
+                        }
+                    } catch (err) {
+                        feedbackEl.className = 'alert alert-danger rounded-3 small py-2 px-3 mb-3';
+                        feedbackEl.textContent = 'Error de conexión. Intenta nuevamente.';
+                    } finally {
+                        form.dataset.busy = 'false';
+                        submitBtn.disabled = false;
+                    }
+                });
+            }
+        })();
+
+        async function toggleTefilaAmen(btn) {
+            if (!btn || btn.dataset.busy === 'true') return;
+            const id = btn.dataset.id;
+            if (!id) return;
+            btn.dataset.busy = 'true';
+            try {
+                const res = await fetch('/api/tefilot/' + encodeURIComponent(id) + '/orar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const data = await res.json();
+                if (res.ok && data.ok) {
+                    const icon = btn.querySelector('i');
+                    const label = btn.querySelector('.amen-label');
+                    const countEl = btn.querySelector('.amen-count');
+                    const prevCount = parseInt(countEl?.textContent || '0', 10) || 0;
+                    const newCount = Number(data.pray_count || 0);
+                    if (data.prayed) {
+                        btn.classList.add('active');
+                        if (icon) icon.className = 'bi bi-heart-fill me-1';
+                        if (label) label.textContent = 'Oramos juntos · Amén';
+                    } else {
+                        btn.classList.remove('active');
+                        if (icon) icon.className = 'bi bi-heart me-1';
+                        if (label) label.textContent = 'Amén · Oro por esto';
+                    }
+                    if (countEl) countEl.textContent = String(newCount);
+                    const totalStat = document.getElementById('statTotalPrayers');
+                    if (totalStat) {
+                        const currentTotal = parseInt(totalStat.textContent || '0', 10) || 0;
+                        totalStat.textContent = String(Math.max(0, currentTotal + (newCount - prevCount)));
+                    }
+                }
+            } catch (e) {
+                console.warn('Error registrando oración:', e.message);
+            } finally {
+                btn.dataset.busy = 'false';
+            }
+        }
+    </script>
+</body>
+</html>
