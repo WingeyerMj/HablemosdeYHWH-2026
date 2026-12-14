@@ -2144,19 +2144,24 @@ const sederTitleEl = document.getElementById('edit_port_seder_title');
         });
     }
 
+    const kalevTeamMember = (typeof team !== 'undefined' && Array.isArray(team))
+        ? team.find(m => m && m.name && /kale[vb]/i.test(m.name))
+        : null;
+    const defaultKalevImg = (kalevTeamMember && kalevTeamMember.img) ? kalevTeamMember.img : '/assets/img/team/kaleb.jpg';
+
     // Init create authors container
     const createAuthorsCont = document.getElementById('create-authors-container');
     if (createAuthorsCont) {
-        renderAuthorRow('create-authors-container', { name: 'Moréh Kalev Aquerman', role: 'Moreh מורה', img: '/assets/img/team/kaleb.jpg' });
+        renderAuthorRow('create-authors-container', { name: 'Moréh Kalev Aquerman', role: 'Moreh מורה', img: defaultKalevImg });
         document.getElementById('btn-add-create-author')?.addEventListener('click', () => {
-            renderAuthorRow('create-authors-container', { name: '', role: 'Moréh', img: '/assets/img/team/kaleb.jpg' });
+            renderAuthorRow('create-authors-container', { name: '', role: 'Moréh', img: defaultKalevImg });
         });
         setupQuickAddButtons('quick-add-team-create', 'create-authors-container');
     }
 
     // Init edit authors button
     document.getElementById('btn-add-edit-author')?.addEventListener('click', () => {
-        renderAuthorRow('edit-authors-container', { name: '', role: 'Moréh', img: '/assets/img/team/kaleb.jpg' });
+        renderAuthorRow('edit-authors-container', { name: '', role: 'Moréh', img: defaultKalevImg });
     });
     setupQuickAddButtons('quick-add-team-edit', 'edit-authors-container');
 
@@ -2206,16 +2211,16 @@ const sederTitleEl = document.getElementById('edit_port_seder_title');
     // Init create haftara authors container
     const createHafAuthorsCont = document.getElementById('create-haf-authors-container');
     if (createHafAuthorsCont) {
-        renderAuthorRow('create-haf-authors-container', { name: 'Moréh Kalev Aquerman', role: 'Moreh מורה', img: '/assets/img/team/kaleb.jpg' });
+        renderAuthorRow('create-haf-authors-container', { name: 'Moréh Kalev Aquerman', role: 'Moreh מורה', img: defaultKalevImg });
         document.getElementById('btn-add-create-haf-author')?.addEventListener('click', () => {
-            renderAuthorRow('create-haf-authors-container', { name: '', role: 'Moréh', img: '/assets/img/team/kaleb.jpg' });
+            renderAuthorRow('create-haf-authors-container', { name: '', role: 'Moréh', img: defaultKalevImg });
         });
         setupQuickAddButtons('quick-add-team-create-haf', 'create-haf-authors-container');
     }
 
     // Init edit haftara authors button
     document.getElementById('btn-add-edit-haf-author')?.addEventListener('click', () => {
-        renderAuthorRow('edit-haf-authors-container', { name: '', role: 'Moréh', img: '/assets/img/team/kaleb.jpg' });
+        renderAuthorRow('edit-haf-authors-container', { name: '', role: 'Moréh', img: defaultKalevImg });
     });
     setupQuickAddButtons('quick-add-team-edit-haf', 'edit-haf-authors-container');
 

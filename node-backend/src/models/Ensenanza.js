@@ -1,4 +1,6 @@
 const db = require('../config/db');
+const Team = require('./Team');
+const { applyTeamImagesToNormalizedRow, findTeamMemberImg } = require('../utils/teamImageSync');
 
 class Ensenanza {
     static async ensureColumns() {
@@ -33,7 +35,7 @@ class Ensenanza {
         return await Ensenanza.ensureColumns();
     }
 
-    static normalize(row) {
+    static normalize(row, teamIndex = null) {
         if (!row) return null;
         let authorsList = [];
 
@@ -83,25 +85,32 @@ class Ensenanza {
             row.author_img = authorsList[0].img;
         }
 
+        if (teamIndex) {
+            applyTeamImagesToNormalizedRow(row, teamIndex);
+        }
+
         return row;
     }
 
     static async getAll() {
         await Ensenanza.ensureAuthorsColumn();
         const [rows] = await db.query('SELECT * FROM ensenanzas ORDER BY CASE WHEN sort_order > 0 THEN sort_order ELSE 999999 END ASC, COALESCE(teaching_date, DATE(created_at)) DESC, id DESC');
-        return (rows || []).map(r => Ensenanza.normalize(r));
+        const teamIndex = await Team.getImageIndex();
+        return (rows || []).map(r => Ensenanza.normalize(r, teamIndex));
     }
 
     static async getLatest(limit = 4) {
         await Ensenanza.ensureAuthorsColumn();
         const [rows] = await db.query('SELECT * FROM ensenanzas WHERE is_published = TRUE ORDER BY CASE WHEN sort_order > 0 THEN sort_order ELSE 999999 END ASC, COALESCE(teaching_date, DATE(created_at)) DESC, id DESC LIMIT ?', [limit]);
-        return (rows || []).map(r => Ensenanza.normalize(r));
+        const teamIndex = await Team.getImageIndex();
+        return (rows || []).map(r => Ensenanza.normalize(r, teamIndex));
     }
 
     static async getPublished() {
         await Ensenanza.ensureAuthorsColumn();
         const [rows] = await db.query('SELECT * FROM ensenanzas WHERE is_published = TRUE ORDER BY CASE WHEN sort_order > 0 THEN sort_order ELSE 999999 END ASC, COALESCE(teaching_date, DATE(created_at)) DESC, id DESC');
-        return (rows || []).map(r => Ensenanza.normalize(r));
+        const teamIndex = await Team.getImageIndex();
+        return (rows || []).map(r => Ensenanza.normalize(r, teamIndex));
     }
 
     static async create(data) {
@@ -127,9 +136,15 @@ class Ensenanza {
             }];
         }
 
+        const teamIndex = await Team.getImageIndex();
+        authorsList = authorsList.map(a => {
+            const fresh = findTeamMemberImg(a.name, teamIndex);
+            return fresh ? { ...a, img: fresh } : a;
+        });
+
         const primaryAuthor = authorsList.length > 0 ? authorsList[0].name : (author || 'Moréh Kalev Aquerman');
         const primaryRole = authorsList.length > 0 ? authorsList[0].role : (author_role || 'Moreh מורה');
-        const primaryImg = authorsList.length > 0 ? authorsList[0].img : (author_img || '/assets/img/team/kaleb.jpg');
+        const primaryImg = (authorsList.length > 0 ? authorsList[0].img : null) || findTeamMemberImg(primaryAuthor, teamIndex) || author_img || '/assets/img/team/kaleb.jpg';
         const authorsJson = JSON.stringify(authorsList);
 
         let insertResult;
@@ -204,9 +219,15 @@ class Ensenanza {
             }];
         }
 
+        const teamIndex = await Team.getImageIndex();
+        authorsList = authorsList.map(a => {
+            const fresh = findTeamMemberImg(a.name, teamIndex);
+            return fresh ? { ...a, img: fresh } : a;
+        });
+
         const primaryAuthor = authorsList.length > 0 ? authorsList[0].name : (author || 'Moréh Kalev Aquerman');
         const primaryRole = authorsList.length > 0 ? authorsList[0].role : (author_role || 'Moreh מורה');
-        const primaryImg = authorsList.length > 0 ? authorsList[0].img : (author_img || '/assets/img/team/kaleb.jpg');
+        const primaryImg = (authorsList.length > 0 ? authorsList[0].img : null) || findTeamMemberImg(primaryAuthor, teamIndex) || author_img || '/assets/img/team/kaleb.jpg';
         const authorsJson = JSON.stringify(authorsList);
 
         try {
@@ -278,7 +299,9 @@ class Ensenanza {
     static async getById(id) {
         await Ensenanza.ensureAuthorsColumn();
         const [rows] = await db.query('SELECT * FROM ensenanzas WHERE id = ?', [id]);
-        return rows && rows[0] ? Ensenanza.normalize(rows[0]) : null;
+        if (!rows || !rows[0]) return null;
+        const teamIndex = await Team.getImageIndex();
+        return Ensenanza.normalize(rows[0], teamIndex);
     }
 
     static async delete(id) {

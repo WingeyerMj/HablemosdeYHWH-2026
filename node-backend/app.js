@@ -218,6 +218,12 @@ async function startServer() {
         console.warn('⚠️ No se pudieron preparar las columnas sort_order:', error.message || error);
     }
 
+    try {
+        await require('./src/utils/teamImageSync').syncStoredTeamImages(db);
+    } catch (error) {
+        console.warn('⚠️ No se pudieron sincronizar fotos de equipo:', error.message || error);
+    }
+
     require('./src/utils/roshJodesPublisher').start(db);
 
     app.listen(app.get('port'), () => {

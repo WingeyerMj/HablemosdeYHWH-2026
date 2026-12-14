@@ -1,6 +1,8 @@
 const db = require('../config/db');
 const path = require('path');
 const fs = require('fs');
+const Team = require('./Team');
+const { applyTeamImagesToNormalizedRow } = require('../utils/teamImageSync');
 
 class Haftara {
     static async ensureColumns() {
@@ -145,7 +147,7 @@ class Haftara {
         return '';
     }
 
-    static normalize(row) {
+    static normalize(row, teamIndex = null) {
         if (!row) return null;
         let authorsList = [];
 
@@ -242,6 +244,10 @@ class Haftara {
         }
         row.display_image = chosenImg;
 
+        if (teamIndex) {
+            applyTeamImagesToNormalizedRow(row, teamIndex);
+        }
+
         return row;
     }
 
@@ -266,7 +272,8 @@ class Haftara {
             )
             ORDER BY CASE WHEN h.sort_order > 0 THEN h.sort_order ELSE 999999 END ASC, h.id DESC
         `);
-        return (rows || []).map(r => Haftara.normalize(r));
+        const teamIndex = await Team.getImageIndex();
+        return (rows || []).map(r => Haftara.normalize(r, teamIndex));
     }
 
     static async getLatest(limit = 4) {
@@ -295,7 +302,8 @@ class Haftara {
                 h.id DESC 
             LIMIT ?
         `, [limit]);
-        return (rows || []).map(r => Haftara.normalize(r));
+        const teamIndex = await Team.getImageIndex();
+        return (rows || []).map(r => Haftara.normalize(r, teamIndex));
     }
 
     static async getPublished() {
@@ -320,7 +328,8 @@ class Haftara {
             WHERE h.is_published = TRUE 
             ORDER BY CASE WHEN h.sort_order > 0 THEN h.sort_order ELSE 999999 END ASC, h.id DESC
         `);
-        return (rows || []).map(r => Haftara.normalize(r));
+        const teamIndex = await Team.getImageIndex();
+        return (rows || []).map(r => Haftara.normalize(r, teamIndex));
     }
 
     static async getById(id) {
@@ -345,7 +354,9 @@ class Haftara {
             )
             WHERE h.id = ?
         `, [id]);
-        return rows && rows[0] ? Haftara.normalize(rows[0]) : null;
+        if (!rows || !rows[0]) return null;
+        const teamIndex = await Team.getImageIndex();
+        return Haftara.normalize(rows[0], teamIndex);
     }
 
     static async getByParashaId(parashaId) {
@@ -365,7 +376,9 @@ class Haftara {
             ORDER BY h.id DESC
             LIMIT 1
         `, [parashaId]);
-        return rows && rows[0] ? Haftara.normalize(rows[0]) : null;
+        if (!rows || !rows[0]) return null;
+        const teamIndex = await Team.getImageIndex();
+        return Haftara.normalize(rows[0], teamIndex);
     }
 
     static async getByParashaTitle(parashaTitle) {
@@ -397,7 +410,9 @@ class Haftara {
             ORDER BY h.id DESC
             LIMIT 1
         `, [`%${cleanTitle}%`, `%${cleanTitle}%`, `%${cleanTitle}%`]);
-        return rows && rows[0] ? Haftara.normalize(rows[0]) : null;
+        if (!rows || !rows[0]) return null;
+        const teamIndex = await Team.getImageIndex();
+        return Haftara.normalize(rows[0], teamIndex);
     }
 
     static async create(data) {

@@ -1,6 +1,30 @@
 const db = require('../config/db');
+const { buildTeamImageIndex, syncStoredTeamImages } = require('../utils/teamImageSync');
+
+let cachedIndex = null;
+let cachedAt = 0;
 
 class Team {
+    static invalidateCache() {
+        cachedIndex = null;
+        cachedAt = 0;
+    }
+
+    static async getImageIndex() {
+        const now = Date.now();
+        if (cachedIndex && (now - cachedAt) < 30 * 1000) {
+            return cachedIndex;
+        }
+        try {
+            const rows = await Team.getAll();
+            cachedIndex = buildTeamImageIndex(rows);
+            cachedAt = now;
+            return cachedIndex;
+        } catch (e) {
+            return buildTeamImageIndex([]);
+        }
+    }
+
     static async ensureColumns() {
         try {
             await db.query(`
@@ -49,6 +73,8 @@ class Team {
             const { placeAtTop } = require('../utils/sortOrder');
             await placeAtTop('team', result.insertId);
         }
+        Team.invalidateCache();
+        try { await syncStoredTeamImages(db); } catch (e) {}
         return [result];
     }
 
@@ -56,19 +82,26 @@ class Team {
         await this.ensureColumns();
         const { name, role, description, img, is_active } = data;
         const activeVal = (is_active === 0 || is_active === '0') ? 0 : 1;
-        return await db.query(
+        const res = await db.query(
             'UPDATE team SET name = ?, role = ?, description = ?, img = ?, is_active = ? WHERE id = ?',
             [name, role, description || '', img || '', activeVal, id]
         );
+        Team.invalidateCache();
+        try { await syncStoredTeamImages(db); } catch (e) {}
+        return res;
     }
 
     static async toggleStatus(id) {
         await this.ensureColumns();
-        return await db.query('UPDATE team SET is_active = IF(is_active = 1, 0, 1) WHERE id = ?', [id]);
+        const res = await db.query('UPDATE team SET is_active = IF(is_active = 1, 0, 1) WHERE id = ?', [id]);
+        Team.invalidateCache();
+        return res;
     }
 
     static async delete(id) {
-        return await db.query('DELETE FROM team WHERE id = ?', [id]);
+        const res = await db.query('DELETE FROM team WHERE id = ?', [id]);
+        Team.invalidateCache();
+        return res;
     }
 }
 

@@ -1,4 +1,6 @@
 const db = require('../config/db');
+const Team = require('./Team');
+const { applyTeamImagesToNormalizedRow } = require('../utils/teamImageSync');
 
 class Seder {
     static async ensureTable() {
@@ -34,7 +36,7 @@ class Seder {
         }
     }
 
-    static normalize(row) {
+    static normalize(row, teamIndex = null) {
         if (!row) return null;
         // Parse order_text if it's JSON
         if (row.order_text && typeof row.order_text === 'string') {
@@ -46,37 +48,45 @@ class Seder {
         } else {
             row.order_steps = [];
         }
+        if (teamIndex) {
+            applyTeamImagesToNormalizedRow(row, teamIndex);
+        }
         return row;
     }
 
     static async getAll() {
         await Seder.ensureTable();
         const [rows] = await db.query('SELECT * FROM seder ORDER BY CASE WHEN sort_order > 0 THEN sort_order ELSE 999999 END ASC, COALESCE(festival_date, DATE(created_at)) DESC, id DESC');
-        return (rows || []).map(r => Seder.normalize(r));
+        const teamIndex = await Team.getImageIndex();
+        return (rows || []).map(r => Seder.normalize(r, teamIndex));
     }
 
     static async getLatest(limit = 4) {
         await Seder.ensureTable();
         const [rows] = await db.query('SELECT * FROM seder WHERE is_published = TRUE ORDER BY CASE WHEN sort_order > 0 THEN sort_order ELSE 999999 END ASC, COALESCE(festival_date, DATE(created_at)) DESC, id DESC LIMIT ?', [limit]);
-        return (rows || []).map(r => Seder.normalize(r));
+        const teamIndex = await Team.getImageIndex();
+        return (rows || []).map(r => Seder.normalize(r, teamIndex));
     }
 
     static async getPublished() {
         await Seder.ensureTable();
         const [rows] = await db.query('SELECT * FROM seder WHERE is_published = TRUE ORDER BY CASE WHEN sort_order > 0 THEN sort_order ELSE 999999 END ASC, COALESCE(festival_date, DATE(created_at)) DESC, id DESC');
-        return (rows || []).map(r => Seder.normalize(r));
+        const teamIndex = await Team.getImageIndex();
+        return (rows || []).map(r => Seder.normalize(r, teamIndex));
     }
 
     static async getFeatured() {
         await Seder.ensureTable();
         const [rows] = await db.query('SELECT * FROM seder WHERE is_published = TRUE AND is_featured = TRUE ORDER BY COALESCE(festival_date, DATE(created_at)) DESC LIMIT 3');
-        return (rows || []).map(r => Seder.normalize(r));
+        const teamIndex = await Team.getImageIndex();
+        return (rows || []).map(r => Seder.normalize(r, teamIndex));
     }
 
     static async getByFestival(festival) {
         await Seder.ensureTable();
         const [rows] = await db.query('SELECT * FROM seder WHERE is_published = TRUE AND festival = ? ORDER BY festival_date DESC', [festival]);
-        return (rows || []).map(r => Seder.normalize(r));
+        const teamIndex = await Team.getImageIndex();
+        return (rows || []).map(r => Seder.normalize(r, teamIndex));
     }
 
     static async getFestivals() {
@@ -171,7 +181,9 @@ class Seder {
     static async getById(id) {
         await Seder.ensureTable();
         const [rows] = await db.query('SELECT * FROM seder WHERE id = ?', [id]);
-        return rows && rows[0] ? Seder.normalize(rows[0]) : null;
+        if (!rows || !rows[0]) return null;
+        const teamIndex = await Team.getImageIndex();
+        return Seder.normalize(rows[0], teamIndex);
     }
 
     static async delete(id) {
