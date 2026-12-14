@@ -4494,6 +4494,8 @@ const adminController = {
             ]);
 
             res.render('admin/tefilot', {
+                layout: 'admin/layout',
+                activePage: 'tefilot',
                 title: 'Tefilot · Lista de Oraciones',
                 items,
                 stats,
