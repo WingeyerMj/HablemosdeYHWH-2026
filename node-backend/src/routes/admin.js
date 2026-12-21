@@ -76,6 +76,7 @@ router.use(async (req, res, next) => {
         else if (path.includes('/semillas-manualidades')) res.locals.activePage = 'semillas-manualidades';
         else if (path.includes('/reuniones-shabat-ninos')) res.locals.activePage = 'reuniones-shabat-ninos';
         else if (path.includes('/musica')) res.locals.activePage = 'musica';
+        else if (path.includes('/videoclips')) res.locals.activePage = 'videoclips';
 
         try {
             const Interaction = require('../models/Interaction');
@@ -334,6 +335,15 @@ router.post('/musica/update', isAuthenticated, upload.any(), adminController.upd
 router.post('/musica/toggle/:id', isAuthenticated, adminController.toggleMusicTrack);
 router.post('/musica/toggle-autoplay/:id', isAuthenticated, adminController.toggleMusicAutoPlaylist);
 router.post('/musica/delete/:id', isAuthenticated, adminController.deleteMusicTrack);
+
+// Videoclips
+router.get('/videoclips', isAuthenticated, adminController.videoclipsPage);
+router.post('/videoclips/create', isAuthenticated, upload.any(), adminController.createVideoclip);
+router.get('/videoclips/edit/:id', isAuthenticated, adminController.editVideoclipPage);
+router.post('/videoclips/update', isAuthenticated, upload.any(), adminController.updateVideoclip);
+router.post('/videoclips/toggle/:id', isAuthenticated, adminController.toggleVideoclip);
+router.post('/videoclips/toggle-featured/:id', isAuthenticated, adminController.toggleVideoclipFeatured);
+router.post('/videoclips/delete/:id', isAuthenticated, adminController.deleteVideoclip);
 
 // Reuniones de Shabat con Niños (Semillas de Torah)
 router.get('/reuniones-shabat-ninos', isAuthenticated, adminController.reunionesShabatNinosPage);

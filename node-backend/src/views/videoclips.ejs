@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<%- include('partials/head') %>
+
+<body class="videoclips-page">
+
+    <%- include('partials/header') %>
+
+    <main class="main position-relative overflow-hidden" style="background: radial-gradient(ellipse at 50% 10%, #23190f 0%, #110d09 55%, #090705 100%); min-height: 100vh; color: #f8f5f0;">
+
+        <!-- Page Title -->
+        <div class="page-title dark-background position-relative" style="z-index: 2; padding: 44px 0 36px; background: linear-gradient(180deg, rgba(18,14,10,0.92) 0%, rgba(28,21,14,0.78) 100%); border-bottom: 1px solid rgba(212,168,83,0.4);">
+            <div class="container d-lg-flex justify-content-between align-items-center">
+                <div>
+                    <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-2" style="background: rgba(212,168,83,0.16); color: #f5cf7c; border: 1px solid rgba(212,168,83,0.45); font-size: 0.8rem; font-weight: 700; letter-spacing: 1px;">
+                        <i class="bi bi-film"></i> PRODUCCIONES AUDIOVISUALES & ALABANZAS
+                    </div>
+                    <h1 class="mb-1 text-white fw-bold" style="font-size: 2.3rem;">Videoclips — Hablemos de YHWH</h1>
+                    <p class="text-white-50 mb-0">Disfruta, medita y comparte cada videoclip de alabanza, Shabat y adoración con tu familia y amigos.</p>
+                </div>
+                <nav class="breadcrumbs mt-3 mt-lg-0 d-flex flex-column align-items-lg-end gap-2">
+                    <ol>
+                        <li><a href="/">Inicio</a></li>
+                        <li class="current">Videoclips</li>
+                    </ol>
+                    <a href="/musica" class="btn btn-sm rounded-pill px-3 py-1 fw-semibold d-inline-flex align-items-center gap-2" style="background: rgba(212,168,83,0.16); color: #f5cf7c; border: 1px solid rgba(212,168,83,0.45);">
+                        <i class="bi bi-music-note-beamed"></i> Ir a Música (Audio)
+                    </a>
+                </nav>
+            </div>
+        </div>
+
+        <section class="section position-relative" style="z-index: 2; background: transparent; padding: 40px 0 80px;">
+            <div class="container">
+
+                <%
+                    const clipList = Array.isArray(clips) ? clips : [];
+                    const extractYtId = (u) => {
+                        if (!u) return null;
+                        const m = String(u).match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|shorts\/|live\/|watch\?v=|watch\?.+&v=))([a-zA-Z0-9_-]{11})/);
+                        return m && m[1] ? m[1] : null;
+                    };
+                    const enrichedClips = clipList.map(c => {
+                        const ytId = extractYtId(c.youtube_url);
+                        const fbUrl = (c.facebook_url || '').trim();
+                        const cover = c.cover_image || (ytId ? ('https://i.ytimg.com/vi/' + ytId + '/maxresdefault.jpg') : '');
+                        const fallbackThumb = ytId ? ('https://i.ytimg.com/vi/' + ytId + '/hqdefault.jpg') : '';
+                        return {
+                            id: c.id,
+                            title: c.title,
+                            artist: c.artist || 'Hablemos de YHWH',
+                            category: c.category || 'Alabanza',
+                            youtube_url: c.youtube_url || '',
+                            ytId,
+                            facebook_url: fbUrl,
+                            video_file: c.video_file || '',
+                            cover,
+                            fallbackThumb,
+                            duration_label: c.duration_label || '',
+                            release_date: c.release_date ? new Date(c.release_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '',
+                            description: c.description || '',
+                            lyrics: c.lyrics || '',
+                            is_featured: !!c.is_featured,
+                            views_count: Number(c.views_count) || 0
+                        };
+                    });
+                %>
+
+                <% if (enrichedClips.length === 0) { %>
+                    <div class="text-center py-5 rounded-4 border" style="background: rgba(20,15,10,0.78); border-color: rgba(212,184,149,0.25) !important;">
+                        <i class="bi bi-film fs-1 d-block mb-3" style="color: #d4b895;"></i>
+                        <h3 class="text-white fw-bold">Aún no hay videoclips publicados</h3>
+                        <p class="text-white-50 mb-0">Muy pronto compartiremos nuevos videoclips musicales aquí.</p>
+                    </div>
+                <% } else { %>
+
+                    <% const initialIdx = (typeof initialClipId !== 'undefined' && initialClipId) ? Math.max(0, enrichedClips.findIndex(x => Number(x.id) === Number(initialClipId))) : 0; %>
+                    <% const firstClip = enrichedClips[initialIdx] || enrichedClips[0]; %>
+
+                    <!-- REPRODUCTOR TEATRO PRINCIPAL -->
+                    <div id="videoclipTheaterCard" class="card border-0 rounded-4 shadow-lg overflow-hidden mb-5" style="background: linear-gradient(145deg, rgba(27,21,16,0.95) 0%, rgba(18,13,9,0.96) 100%); border: 1px solid rgba(212,168,83,0.45) !important;">
+                        <div class="row g-0">
+                            <!-- Área de Video 16:9 -->
+                            <div class="col-lg-7 bg-black position-relative d-flex align-items-center justify-content-center" style="aspect-ratio: 16/9;">
+                                <div id="clipStagePlayerWrap" class="w-100 h-100 position-relative"></div>
+                            </div>
+
+                            <!-- Info y Acciones del Videoclip Activo -->
+                            <div class="col-lg-5 p-4 p-md-4 d-flex flex-column justify-content-between">
+                                <div>
+                                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                                        <div class="d-flex flex-wrap align-items-center gap-2">
+                                            <span class="badge rounded-pill px-3 py-1" id="clipStageCategory" style="background: rgba(212,168,83,0.22); color: #f5cf7c; border: 1px solid rgba(212,168,83,0.45);">
+                                                <%= firstClip.category %>
+                                            </span>
+                                            <span class="text-white-50 small" id="clipStageCounter">Videoclip <%= initialIdx + 1 %> de <%= enrichedClips.length %></span>
+                                        </div>
+                                        <span class="badge bg-dark border border-secondary text-info" id="clipStageViews">
+                                            <i class="bi bi-eye-fill me-1"></i><%= firstClip.views_count %>
+                                        </span>
+                                    </div>
+
+                                    <h2 class="fw-bold text-white mb-1" id="clipStageTitle" style="font-size: 1.55rem;"><%= firstClip.title %></h2>
+                                    <p class="mb-2 small" style="color: #d4b895;" id="clipStageMeta">
+                                        <i class="bi bi-mic me-1"></i><%= firstClip.artist %><%= firstClip.duration_label ? (' • ' + firstClip.duration_label) : '' %><%= firstClip.release_date ? (' • ' + firstClip.release_date) : '' %>
+                                    </p>
+                                    <p class="text-white-50 small mb-3" id="clipStageDescription" style="line-height: 1.6;"><%= firstClip.description %></p>
+
+                                    <!-- Letra colapsable -->
+                                    <div id="clipStageLyricsWrap" class="mb-3 <%= firstClip.lyrics ? '' : 'd-none' %>">
+                                        <button class="btn btn-sm btn-outline-warning rounded-pill px-3" type="button" data-bs-toggle="collapse" data-bs-target="#clipStageLyricsCollapse">
+                                            <i class="bi bi-file-text me-1"></i> Ver Letra del Videoclip
+                                        </button>
+                                        <div class="collapse mt-2" id="clipStageLyricsCollapse">
+                                            <div id="clipStageLyricsBody" class="p-3 rounded-3 small text-light" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(212,168,83,0.28); white-space: pre-line; line-height: 1.7; max-height: 200px; overflow-y: auto;"><%= firstClip.lyrics %></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="pt-3 border-top border-secondary border-opacity-25">
+                                    <!-- Controles Navegación y Compartir -->
+                                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <button type="button" id="clipPrevBtn" class="btn btn-sm btn-outline-light rounded-pill px-3">
+                                                <i class="bi bi-skip-backward-fill me-1"></i> Anterior
+                                            </button>
+                                            <button type="button" id="clipNextBtn" class="btn btn-sm btn-outline-light rounded-pill px-3">
+                                                Siguiente <i class="bi bi-skip-forward-fill ms-1"></i>
+                                            </button>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <a id="clipStageDetailLink" href="/videoclips/<%= firstClip.id %>" class="btn btn-sm btn-outline-warning rounded-pill px-3">
+                                                <i class="bi bi-box-arrow-up-right me-1"></i> Abrir página
+                                            </a>
+                                            <button type="button"
+                                                    id="clipStageShareBtn"
+                                                    class="btn btn-sm rounded-pill px-3 fw-bold text-dark js-share-open"
+                                                    style="background: linear-gradient(135deg, #f5cf7c, #c5953c); border: none;"
+                                                    data-share-url="/videoclips/<%= firstClip.id %>"
+                                                    data-share-title="<%= firstClip.title %>"
+                                                    data-share-text="<%= firstClip.description || ('Mira el videoclip "' + firstClip.title + '" - ' + firstClip.artist) %>"
+                                                    data-share-image="<%= firstClip.cover %>"
+                                                    data-share-type="Videoclip">
+                                                <i class="bi bi-share-fill me-1"></i> Compartir
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Enlaces externos directos -->
+                                    <div id="clipStageExternalLinks" class="d-flex flex-wrap gap-2">
+                                        <% if (firstClip.youtube_url) { %>
+                                            <a href="<%= firstClip.youtube_url %>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-danger rounded-pill px-3 fw-semibold">
+                                                <i class="bi bi-youtube me-1"></i> Ver en YouTube
+                                            </a>
+                                        <% } %>
+                                        <% if (firstClip.facebook_url) { %>
+                                            <a href="<%= firstClip.facebook_url %>" target="_blank" rel="noopener noreferrer" class="btn btn-sm text-white rounded-pill px-3 fw-semibold" style="background: #1877f2;">
+                                                <i class="bi bi-facebook me-1"></i> Ver en Facebook
+                                            </a>
+                                        <% } %>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BUSCADOR Y FILTROS -->
+                    <div class="row g-3 align-items-center mb-4">
+                        <div class="col-lg-4">
+                            <div class="input-group">
+                                <span class="input-group-text border-secondary text-white-50" style="background: rgba(26,21,16,0.9);"><i class="bi bi-search"></i></span>
+                                <input type="text" id="clipSearchInput" class="form-control text-white border-secondary" style="background: rgba(26,21,16,0.9);" placeholder="Buscar videoclip, intérprete o tema...">
+                            </div>
+                        </div>
+                        <div class="col-lg-8 d-flex flex-wrap gap-2 justify-content-lg-end" id="clipCategoryFilters">
+                            <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold btn-warning text-dark clip-filter-btn active" data-cat="">
+                                Todos (<%= enrichedClips.length %>)
+                            </button>
+                            <% const cats = [...new Set(enrichedClips.map(c => c.category || 'Alabanza'))]; %>
+                            <% cats.forEach(c => { %>
+                                <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold btn-outline-secondary text-white-50 clip-filter-btn" data-cat="<%= c %>">
+                                    <%= c %>
+                                </button>
+                            <% }) %>
+                        </div>
+                    </div>
+
+                    <!-- GRILLA DE VIDEOCLIPS -->
+                    <div class="row g-4" id="videoclipsGrid">
+                        <% enrichedClips.forEach((clip, idx) => { %>
+                            <div class="col-md-6 col-lg-4 clip-card-col"
+                                 data-category="<%= clip.category %>"
+                                 data-search="<%= (clip.title + ' ' + clip.artist + ' ' + clip.category + ' ' + clip.description).toLowerCase() %>">
+                                <div class="card h-100 border-0 rounded-4 overflow-hidden shadow-sm clip-item-card <%= idx === initialIdx ? 'is-current' : '' %>"
+                                     data-index="<%= idx %>"
+                                     style="background: rgba(24,19,14,0.9); border: 1px solid rgba(212,168,83,0.28) !important; transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;">
+
+                                    <!-- Portada 16:9 -->
+                                    <div class="position-relative bg-black clip-thumb-trigger" style="aspect-ratio: 16/9; overflow: hidden; cursor: pointer;">
+                                        <% if (clip.cover) { %>
+                                            <img src="<%= clip.cover %>"
+                                                 alt="<%= clip.title %>"
+                                                 loading="lazy"
+                                                 decoding="async"
+                                                 class="w-100 h-100 clip-thumb-img"
+                                                 style="object-fit: cover; transition: transform 0.35s ease;"
+                                                 <% if (clip.fallbackThumb && clip.cover !== clip.fallbackThumb) { %>onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='<%= clip.fallbackThumb %>';}"<% } %>>
+                                        <% } else { %>
+                                            <div class="w-100 h-100 d-flex align-items-center justify-content-center" style="background: linear-gradient(135deg, #2b2016, #140f0a);">
+                                                <i class="bi bi-film fs-1 text-warning opacity-75"></i>
+                                            </div>
+                                        <% } %>
+
+                                        <div class="position-absolute inset-0 d-flex align-items-center justify-content-center"
+                                             style="inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.08) 50%, rgba(0,0,0,0.2) 100%);">
+                                            <div class="clip-play-circle d-flex align-items-center justify-content-center shadow-lg"
+                                                 style="width: 58px; height: 58px; border-radius: 50%; background: rgba(212,168,83,0.92); color: #16100a; transition: transform 0.2s ease;">
+                                                <i class="bi bi-play-fill fs-2" style="margin-left: 3px;"></i>
+                                            </div>
+                                        </div>
+
+                                        <div class="position-absolute top-0 start-0 m-2 d-flex gap-1">
+                                            <span class="badge rounded-pill px-2 py-1" style="background: rgba(0,0,0,0.78); color: #f5cf7c; border: 1px solid rgba(212,168,83,0.45); font-size: 0.72rem;">
+                                                <%= clip.category %>
+                                            </span>
+                                            <% if (clip.is_featured) { %>
+                                                <span class="badge rounded-pill bg-warning text-dark px-2 py-1" style="font-size: 0.7rem;">
+                                                    <i class="bi bi-star-fill"></i> Destacado
+                                                </span>
+                                            <% } %>
+                                        </div>
+
+                                        <% if (clip.duration_label) { %>
+                                            <span class="position-absolute bottom-0 end-0 m-2 badge bg-black bg-opacity-75 text-white font-monospace" style="font-size: 0.72rem;">
+                                                <%= clip.duration_label %>
+                                            </span>
+                                        <% } %>
+                                    </div>
+
+                                    <div class="card-body p-4 d-flex flex-column justify-content-between">
+                                        <div>
+                                            <h5 class="fw-bold text-white mb-1">
+                                                <a href="/videoclips/<%= clip.id %>" class="text-white text-decoration-none clip-title-link"><%= clip.title %></a>
+                                            </h5>
+                                            <div class="small mb-2" style="color: #d4b895;">
+                                                <i class="bi bi-mic me-1"></i><%= clip.artist %>
+                                                <% if (clip.release_date) { %> • <i class="bi bi-calendar3 ms-1 me-1"></i><%= clip.release_date %><% } %>
+                                            </div>
+                                            <% if (clip.description) { %>
+                                                <p class="small text-white-50 mb-3" style="line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;"><%= clip.description %></p>
+                                            <% } %>
+                                        </div>
+
+                                        <div class="pt-3 border-top border-secondary border-opacity-25 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                                            <span class="small text-white-50"><i class="bi bi-eye me-1"></i><%= clip.views_count %></span>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <%- include('partials/_share_buttons', {
+                                                    shareUrl: '/videoclips/' + clip.id,
+                                                    shareTitle: clip.title,
+                                                    shareText: clip.description || ('Mira el videoclip "' + clip.title + '" - ' + clip.artist),
+                                                    shareImage: clip.cover,
+                                                    shareType: 'Videoclip',
+                                                    variant: 'icon',
+                                                    theme: 'dark'
+                                                }) %>
+                                                <a href="/videoclips/<%= clip.id %>" class="btn btn-sm btn-outline-light rounded-pill px-3" title="Ver detalles, letra y comentarios">
+                                                    <i class="bi bi-chat-text me-1"></i> Detalle
+                                                </a>
+                                                <button type="button" class="btn btn-sm rounded-pill px-3 fw-bold text-dark play-clip-btn" style="background: #d4a853;">
+                                                    <i class="bi bi-play-fill me-1"></i> Ver aquí
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        <% }) %>
+                    </div>
+                <% } %>
+
+            </div>
+        </section>
+    </main>
+
+    <style>
+        .clip-item-card:hover {
+            transform: translateY(-4px);
+            border-color: #d4a853 !important;
+            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45) !important;
+        }
+        .clip-item-card:hover .clip-thumb-img { transform: scale(1.04); }
+        .clip-item-card:hover .clip-play-circle { transform: scale(1.1); }
+        .clip-item-card.is-current {
+            border-color: #f5cf7c !important;
+            box-shadow: 0 0 24px rgba(212, 168, 83, 0.3) !important;
+        }
+        .clip-title-link:hover { color: #f5cf7c !important; }
+    </style>
+
+    <%- include('partials/footer') %>
+
+    <% if (typeof enrichedClips !== 'undefined' && enrichedClips.length > 0) { %>
+    <script>
+    (function() {
+        const clips = <%- JSON.stringify(enrichedClips) %>;
+        const playerWrap = document.getElementById('clipStagePlayerWrap');
+        if (!playerWrap || !clips.length) return;
+
+        // Pausar música flotante al entrar a Videoclips
+        const floatingAudio = document.getElementById('yhwhGlobalAudio');
+        if (floatingAudio && !floatingAudio.paused) {
+            try { floatingAudio.pause(); } catch (e) {}
+        }
+
+        const catEl = document.getElementById('clipStageCategory');
+        const counterEl = document.getElementById('clipStageCounter');
+        const viewsEl = document.getElementById('clipStageViews');
+        const titleEl = document.getElementById('clipStageTitle');
+        const metaEl = document.getElementById('clipStageMeta');
+        const descEl = document.getElementById('clipStageDescription');
+        const lyricsWrap = document.getElementById('clipStageLyricsWrap');
+        const lyricsBody = document.getElementById('clipStageLyricsBody');
+        const detailLink = document.getElementById('clipStageDetailLink');
+        const shareBtn = document.getElementById('clipStageShareBtn');
+        const extLinksEl = document.getElementById('clipStageExternalLinks');
+        const prevBtn = document.getElementById('clipStagePrev') || document.getElementById('clipPrevBtn');
+        const nextBtn = document.getElementById('clipStageNext') || document.getElementById('clipNextBtn');
+        const theaterCard = document.getElementById('videoclipTheaterCard');
+
+        let activeIndex = <%- JSON.stringify(initialIdx) %>;
+        const viewedIds = new Set();
+
+        function reportView(id) {
+            if (!id || viewedIds.has(id)) return;
+            viewedIds.add(id);
+            fetch('/api/videoclips/' + id + '/view', { method: 'POST' }).catch(() => {});
+        }
+
+        function escHtml(s) {
+            return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+
+        function renderStageMedia(clip, autoplay) {
+            playerWrap.innerHTML = '';
+            if (clip.video_file && !clip.ytId && !clip.facebook_url) {
+                const v = document.createElement('video');
+                v.controls = true;
+                v.autoplay = !!autoplay;
+                v.playsInline = true;
+                v.className = 'w-100 h-100';
+                v.style.objectFit = 'contain';
+                if (clip.cover) v.poster = clip.cover;
+                v.src = clip.video_file;
+                playerWrap.appendChild(v);
+                if (autoplay) reportView(clip.id);
+                return;
+            }
+
+            if (!autoplay && clip.cover) {
+                const box = document.createElement('div');
+                box.className = 'w-100 h-100 position-relative';
+                box.style.cursor = 'pointer';
+                box.innerHTML =
+                    '<img src="' + escHtml(clip.cover) + '" alt="' + escHtml(clip.title) + '" class="w-100 h-100" style="object-fit: cover; display: block;">' +
+                    '<div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="background: rgba(0,0,0,0.22);">' +
+                        '<div class="d-flex align-items-center justify-content-center shadow-lg" style="width: 78px; height: 54px; border-radius: 16px; background: rgba(230,33,23,0.94);">' +
+                            '<i class="bi bi-play-fill text-white" style="font-size: 2.3rem; margin-left: 3px;"></i>' +
+                        '</div>' +
+                    '</div>';
+                const img = box.querySelector('img');
+                if (clip.fallbackThumb && clip.cover !== clip.fallbackThumb) {
+                    img.onerror = function() { if (!this.dataset.fb) { this.dataset.fb = '1'; this.src = clip.fallbackThumb; } };
+                }
+                box.addEventListener('click', () => renderStageMedia(clip, true));
+                playerWrap.appendChild(box);
+                return;
+            }
+
+            if (clip.ytId) {
+                const iframe = document.createElement('iframe');
+                iframe.className = 'w-100 h-100 border-0';
+                iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+                iframe.allowFullscreen = true;
+                iframe.title = clip.title;
+                iframe.src = 'https://www.youtube-nocookie.com/embed/' + clip.ytId + '?rel=0' + (autoplay ? '&autoplay=1' : '');
+                playerWrap.appendChild(iframe);
+                reportView(clip.id);
+            } else if (clip.video_file) {
+                const v = document.createElement('video');
+                v.controls = true;
+                v.autoplay = true;
+                v.playsInline = true;
+                v.className = 'w-100 h-100';
+                v.style.objectFit = 'contain';
+                if (clip.cover) v.poster = clip.cover;
+                v.src = clip.video_file;
+                playerWrap.appendChild(v);
+                reportView(clip.id);
+            } else if (clip.facebook_url) {
+                const iframe = document.createElement('iframe');
+                iframe.className = 'w-100 h-100 border-0';
+                iframe.allowFullscreen = true;
+                iframe.allow = 'autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share';
+                iframe.src = 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(clip.facebook_url) + '&show_text=false&allowfullscreen=true&width=auto';
+                playerWrap.appendChild(iframe);
+                reportView(clip.id);
+            }
+        }
+
+        function loadStageClip(idx, autoplay) {
+            activeIndex = ((idx % clips.length) + clips.length) % clips.length;
+            const c = clips[activeIndex];
+
+            renderStageMedia(c, autoplay);
+
+            if (catEl) catEl.textContent = c.category;
+            if (counterEl) counterEl.textContent = 'Videoclip ' + (activeIndex + 1) + ' de ' + clips.length;
+            if (viewsEl) viewsEl.innerHTML = '<i class="bi bi-eye-fill me-1"></i>' + c.views_count;
+            if (titleEl) titleEl.textContent = c.title;
+            if (metaEl) {
+                metaEl.innerHTML = '<i class="bi bi-mic me-1"></i>' + escHtml(c.artist) +
+                    (c.duration_label ? ' • ' + escHtml(c.duration_label) : '') +
+                    (c.release_date ? ' • ' + escHtml(c.release_date) : '');
+            }
+            if (descEl) descEl.textContent = c.description || '';
+
+            if (c.lyrics && c.lyrics.trim()) {
+                lyricsBody.textContent = c.lyrics;
+                lyricsWrap.classList.remove('d-none');
+            } else {
+                lyricsWrap.classList.add('d-none');
+            }
+
+            if (detailLink) detailLink.href = '/videoclips/' + c.id;
+            if (shareBtn) {
+                shareBtn.dataset.shareUrl = '/videoclips/' + c.id;
+                shareBtn.dataset.shareTitle = c.title;
+                shareBtn.dataset.shareText = c.description || ('Mira el videoclip "' + c.title + '" - ' + c.artist);
+                shareBtn.dataset.shareImage = c.cover || '';
+                shareBtn.dataset.shareType = 'Videoclip';
+            }
+
+            if (extLinksEl) {
+                let html = '';
+                if (c.youtube_url) {
+                    html += '<a href="' + escHtml(c.youtube_url) + '" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-danger rounded-pill px-3 fw-semibold"><i class="bi bi-youtube me-1"></i> Ver en YouTube</a>';
+                }
+                if (c.facebook_url) {
+                    html += '<a href="' + escHtml(c.facebook_url) + '" target="_blank" rel="noopener noreferrer" class="btn btn-sm text-white rounded-pill px-3 fw-semibold" style="background: #1877f2;"><i class="bi bi-facebook me-1"></i> Ver en Facebook</a>';
+                }
+                extLinksEl.innerHTML = html;
+            }
+
+            document.querySelectorAll('.clip-item-card').forEach(card => {
+                card.classList.toggle('is-current', Number(card.dataset.index) === activeIndex);
+            });
+        }
+
+        if (prevBtn) prevBtn.addEventListener('click', () => loadStageClip(activeIndex - 1, true));
+        if (nextBtn) nextBtn.addEventListener('click', () => loadStageClip(activeIndex + 1, true));
+
+        document.querySelectorAll('.clip-item-card').forEach(card => {
+            const idx = Number(card.dataset.index);
+            const trigger = () => {
+                loadStageClip(idx, true);
+                if (theaterCard) theaterCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            };
+            const thumb = card.querySelector('.clip-thumb-trigger');
+            const playBtn = card.querySelector('.play-clip-btn');
+            if (thumb) thumb.addEventListener('click', trigger);
+            if (playBtn) playBtn.addEventListener('click', trigger);
+        });
+
+        // Filtros y búsqueda
+        const searchInput = document.getElementById('clipSearchInput');
+        const filterBtns = document.querySelectorAll('.clip-filter-btn');
+        let activeCat = '';
+
+        function applyFilters() {
+            const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+            document.querySelectorAll('.clip-card-col').forEach(col => {
+                const matchCat = !activeCat || col.dataset.category === activeCat;
+                const matchQ = !q || (col.dataset.search || '').includes(q);
+                col.style.display = (matchCat && matchQ) ? '' : 'none';
+            });
+        }
+
+        if (searchInput) searchInput.addEventListener('input', applyFilters);
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                filterBtns.forEach(b => {
+                    b.classList.remove('btn-warning', 'text-dark', 'active');
+                    b.classList.add('btn-outline-secondary', 'text-white-50');
+                });
+                btn.classList.remove('btn-outline-secondary', 'text-white-50');
+                btn.classList.add('btn-warning', 'text-dark', 'active');
+                activeCat = btn.dataset.cat || '';
+                applyFilters();
+            });
+        });
+
+        loadStageClip(activeIndex, false);
+    })();
+    </script>
+    <% } %>
+
+</body>
+</html>

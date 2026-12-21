@@ -19,7 +19,8 @@ const uploadDirs = [
     path.join(__dirname, '../../public/uploads/semillas'),
     path.join(__dirname, '../../public/uploads/videos'),
     path.join(__dirname, '../../public/uploads/entity'),
-    path.join(__dirname, '../../public/uploads/seder')
+    path.join(__dirname, '../../public/uploads/seder'),
+    path.join(__dirname, '../../public/uploads/videoclips')
 ];
 
 uploadDirs.forEach(dir => {
@@ -82,6 +83,9 @@ base = '../../public/uploads/';
     base = '../../public/uploads/';
 } else if (req.originalUrl.includes('/reuniones-shabat-ninos')) {
     folder = 'semillas';
+    base = '../../public/uploads/';
+} else if (req.originalUrl.includes('/videoclips')) {
+    folder = 'videoclips';
     base = '../../public/uploads/';
 }
 

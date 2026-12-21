@@ -954,10 +954,20 @@ const homeController = {
         try {
             const MusicTrack = require('../models/MusicTrack');
             const tracks = await MusicTrack.getActive();
+            const rawId = req.params.id || req.query.track || req.query.id;
+            const requestedId = rawId ? parseInt(rawId, 10) : null;
+            const selectedTrack = (requestedId && Array.isArray(tracks))
+                ? tracks.find(t => Number(t.id) === requestedId) || null
+                : null;
+
             res.render('musica', {
-                title: 'Música y Alabanzas - Hablemos de YHWH',
+                title: selectedTrack
+                    ? `${selectedTrack.title} · Música - Hablemos de YHWH`
+                    : 'Música y Alabanzas - Hablemos de YHWH',
                 page: 'musica',
                 tracks,
+                item: selectedTrack,
+                initialTrackId: selectedTrack ? selectedTrack.id : null,
                 layout: false
             });
         } catch (error) {
@@ -1044,6 +1054,66 @@ const homeController = {
             });
         } catch (error) {
             console.error('Error en tefilotPage:', error);
+            next(error);
+        }
+    },
+
+    videoclipsPage: async (req, res, next) => {
+        try {
+            const Videoclip = require('../models/Videoclip');
+            const clips = await Videoclip.getPublished();
+            const rawClipId = req.query.clip ? parseInt(req.query.clip, 10) : null;
+            const foundClip = (rawClipId && Array.isArray(clips))
+                ? clips.find(c => Number(c.id) === rawClipId) || null
+                : null;
+            let selectedClip = foundClip;
+            if (selectedClip && !selectedClip.cover_image && selectedClip.youtube_url) {
+                const ytId = Videoclip.extractYoutubeId(selectedClip.youtube_url);
+                if (ytId) selectedClip = { ...selectedClip, thumbnail_url: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` };
+            }
+
+            res.render('videoclips', {
+                title: selectedClip
+                    ? `${selectedClip.title} · Videoclips - Hablemos de YHWH`
+                    : 'Videoclips - Hablemos de YHWH',
+                page: 'videoclips',
+                clips,
+                item: selectedClip,
+                initialClipId: selectedClip ? selectedClip.id : null,
+                layout: false
+            });
+        } catch (error) {
+            console.error('Error en videoclipsPage:', error);
+            next(error);
+        }
+    },
+
+    videoclipDetail: async (req, res, next) => {
+        try {
+            const Videoclip = require('../models/Videoclip');
+            const item = await Videoclip.getById(req.params.id);
+            if (!item || !item.is_published) {
+                return res.redirect('/videoclips');
+            }
+            try { await Videoclip.incrementViews(item.id); } catch (e) {}
+            item.views_count = (Number(item.views_count) || 0) + 1;
+            if (!item.cover_image && item.youtube_url) {
+                const ytId = Videoclip.extractYoutubeId(item.youtube_url);
+                if (ytId) item.thumbnail_url = `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
+            }
+
+            const allClips = await Videoclip.getPublished().catch(() => []);
+            const relatedClips = allClips.filter(c => Number(c.id) !== Number(item.id)).slice(0, 6);
+
+            res.render('videoclip_detail', {
+                title: `${item.title} · Videoclip - Hablemos de YHWH`,
+                page: 'videoclips',
+                item,
+                relatedClips,
+                layout: false
+            });
+        } catch (error) {
+            console.error('Error en videoclipDetail:', error);
             next(error);
         }
     }

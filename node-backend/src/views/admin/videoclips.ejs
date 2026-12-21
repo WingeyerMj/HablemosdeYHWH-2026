@@ -1,0 +1,413 @@
+<!-- Sidebar -->
+<%- include('partials/_sidebar') %>
+
+<main class="col-md-10 main-content">
+
+    <!-- Header -->
+    <div class="page-header d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h1 class="text-white fw-bold mb-1">
+                <i class="bi bi-film me-2 text-warning"></i>Videoclips
+            </h1>
+            <p class="text-white-50 mb-0">Administra los videoclips musicales y audiovisuales de la plataforma (<code class="text-info">/videoclips</code>). Arrastra para ordenar.</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="/videoclips" target="_blank" class="btn btn-outline-light">
+                <i class="bi bi-eye"></i> Ver /videoclips
+            </a>
+            <button type="button" class="btn btn-warning text-dark fw-bold px-4" data-bs-toggle="modal" data-bs-target="#createVideoclipModal">
+                <i class="bi bi-plus-circle-fill me-1"></i> Nuevo Videoclip
+            </button>
+        </div>
+    </div>
+
+    <% if (typeof msg !== 'undefined' && msg) { %>
+        <div class="alert alert-success border border-success d-flex align-items-center justify-content-between mb-4">
+            <div><i class="bi bi-check-circle-fill me-2"></i><%= msg %></div>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+        </div>
+    <% } %>
+    <% if (typeof error !== 'undefined' && error) { %>
+        <div class="alert alert-danger border border-danger d-flex align-items-center justify-content-between mb-4">
+            <div><i class="bi bi-exclamation-triangle-fill me-2"></i><%= error %></div>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+        </div>
+    <% } %>
+
+    <%
+        const allClips = (typeof clips !== 'undefined' && clips) ? clips : [];
+        const publishedCount = allClips.filter(c => c.is_published).length;
+        const featuredCount = allClips.filter(c => c.is_featured).length;
+        const totalViews = allClips.reduce((acc, c) => acc + (Number(c.views_count) || 0), 0);
+        const extractYtId = (u) => {
+            if (!u) return null;
+            const m = String(u).match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|shorts\/|live\/|watch\?v=|watch\?.+&v=))([a-zA-Z0-9_-]{11})/);
+            return m && m[1] ? m[1] : null;
+        };
+    %>
+
+    <!-- STATS -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-6">
+            <div class="glass-panel p-3 border border-secondary border-opacity-25 rounded-3 d-flex align-items-center gap-3">
+                <div class="rounded-circle bg-warning bg-opacity-25 p-3 text-warning">
+                    <i class="bi bi-film fs-4"></i>
+                </div>
+                <div>
+                    <small class="text-white-50 d-block">Total Videoclips</small>
+                    <span class="fs-4 fw-bold text-white"><%= allClips.length %></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="glass-panel p-3 border border-secondary border-opacity-25 rounded-3 d-flex align-items-center gap-3">
+                <div class="rounded-circle bg-success bg-opacity-25 p-3 text-success">
+                    <i class="bi bi-check-circle-fill fs-4"></i>
+                </div>
+                <div>
+                    <small class="text-white-50 d-block">Publicados</small>
+                    <span class="fs-4 fw-bold text-success"><%= publishedCount %></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="glass-panel p-3 border border-secondary border-opacity-25 rounded-3 d-flex align-items-center gap-3">
+                <div class="rounded-circle bg-info bg-opacity-25 p-3 text-info">
+                    <i class="bi bi-star-fill fs-4"></i>
+                </div>
+                <div>
+                    <small class="text-white-50 d-block">Destacados</small>
+                    <span class="fs-4 fw-bold text-info"><%= featuredCount %></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="glass-panel p-3 border border-secondary border-opacity-25 rounded-3 d-flex align-items-center gap-3">
+                <div class="rounded-circle bg-primary bg-opacity-25 p-3 text-primary">
+                    <i class="bi bi-eye-fill fs-4"></i>
+                </div>
+                <div>
+                    <small class="text-white-50 d-block">Vistas Totales</small>
+                    <span class="fs-4 fw-bold text-white"><%= totalViews %></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FILTER BAR -->
+    <div class="glass-panel p-3 mb-4 rounded-3 border border-secondary border-opacity-25">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-6">
+                <div class="input-group">
+                    <span class="input-group-text bg-dark border-secondary text-white-50"><i class="bi bi-search"></i></span>
+                    <input type="text" id="clipAdminSearch" class="form-control bg-dark border-secondary text-white" placeholder="Buscar por título, artista o descripción...">
+                </div>
+            </div>
+            <div class="col-md-4">
+                <select id="clipAdminCatFilter" class="form-select bg-dark border-secondary text-white">
+                    <option value="">Todas las categorías</option>
+                    <option value="Alabanza">Alabanza</option>
+                    <option value="Adoración">Adoración</option>
+                    <option value="Shabat">Shabat</option>
+                    <option value="Santas Convocaciones">Santas Convocaciones</option>
+                    <option value="Infantil">Infantil</option>
+                    <option value="En Vivo">En Vivo</option>
+                    <option value="Reflexión">Reflexión</option>
+                    <option value="Videoclip Oficial">Videoclip Oficial</option>
+                </select>
+            </div>
+            <div class="col-md-2 text-end text-white-50 small">
+                Mostrando <span id="clipAdminVisibleCount"><%= allClips.length %></span> videoclips
+            </div>
+        </div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="glass-panel p-0 rounded-3 border border-secondary border-opacity-25 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-dark table-hover align-middle mb-0" id="videoclipsAdminTable">
+                <thead class="table-active text-uppercase small text-white-50">
+                    <tr>
+                        <th style="width: 100px;" class="ps-3">Portada</th>
+                        <th>Título & Artista</th>
+                        <th>Categoría</th>
+                        <th>Fuentes de Video</th>
+                        <th class="text-center">Destacado</th>
+                        <th class="text-center">Vistas</th>
+                        <th class="text-center">Estado</th>
+                        <th class="text-end pe-3">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody data-sortable-table="videoclips">
+                    <% if (allClips.length === 0) { %>
+                        <tr>
+                            <td colspan="8" class="text-center py-5 text-white-50">
+                                <i class="bi bi-film fs-1 d-block mb-2 opacity-50"></i>
+                                No hay videoclips cargados aún. Haz clic en <strong>Nuevo Videoclip</strong> para agregar el primero.
+                            </td>
+                        </tr>
+                    <% } else { %>
+                        <% allClips.forEach(clip => {
+                            const ytId = extractYtId(clip.youtube_url);
+                            const thumbUrl = clip.cover_image || (ytId ? ('https://i.ytimg.com/vi/' + ytId + '/hqdefault.jpg') : '');
+                        %>
+                            <tr data-id="<%= clip.id %>" class="clip-admin-row"
+                                data-search="<%= ((clip.title || '') + ' ' + (clip.artist || '') + ' ' + (clip.description || '') + ' ' + (clip.category || '')).toLowerCase() %>"
+                                data-cat="<%= clip.category || 'Alabanza' %>">
+                                <td class="ps-3">
+                                    <% if (thumbUrl) { %>
+                                        <img src="<%= thumbUrl %>" alt="<%= clip.title %>" class="rounded-2 border border-secondary border-opacity-50" style="width: 84px; height: 48px; object-fit: cover;">
+                                    <% } else { %>
+                                        <div class="rounded-2 bg-warning bg-opacity-10 border border-warning border-opacity-25 d-flex align-items-center justify-content-center text-warning" style="width: 84px; height: 48px;">
+                                            <i class="bi bi-film fs-5"></i>
+                                        </div>
+                                    <% } %>
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-white"><%= clip.title %></div>
+                                    <div class="small text-white-50">
+                                        <i class="bi bi-mic me-1"></i><%= clip.artist || 'Hablemos de YHWH' %>
+                                        <% if (clip.duration_label) { %>
+                                            • <i class="bi bi-clock ms-1"></i> <%= clip.duration_label %>
+                                        <% } %>
+                                    </div>
+                                    <% if (clip.description) { %>
+                                        <div class="small text-secondary text-truncate" style="max-width: 260px;"><%= clip.description %></div>
+                                    <% } %>
+                                </td>
+                                <td>
+                                    <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25">
+                                        <%= clip.category || 'Alabanza' %>
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <% if (clip.youtube_url) { %>
+                                            <a href="<%= clip.youtube_url %>" target="_blank" class="badge bg-danger text-decoration-none"><i class="bi bi-youtube me-1"></i>YouTube</a>
+                                        <% } %>
+                                        <% if (clip.facebook_url) { %>
+                                            <a href="<%= clip.facebook_url %>" target="_blank" class="badge text-white text-decoration-none" style="background: #1877f2;"><i class="bi bi-facebook me-1"></i>Facebook</a>
+                                        <% } %>
+                                        <% if (clip.video_file) { %>
+                                            <a href="<%= clip.video_file %>" target="_blank" class="badge bg-primary text-decoration-none"><i class="bi bi-camera-video me-1"></i>MP4</a>
+                                        <% } %>
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    <form action="/admin/videoclips/toggle-featured/<%= clip.id %>" method="POST" class="d-inline">
+                                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                        <button type="submit" class="btn btn-sm <%= clip.is_featured ? 'btn-warning text-dark fw-semibold' : 'btn-outline-secondary' %>" title="Marcar o desmarcar como destacado">
+                                            <i class="bi <%= clip.is_featured ? 'bi-star-fill' : 'bi-star' %>"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-dark border border-secondary text-info fw-bold">
+                                        <i class="bi bi-eye-fill me-1"></i><%= clip.views_count || 0 %>
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <form action="/admin/videoclips/toggle/<%= clip.id %>" method="POST" class="d-inline">
+                                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                        <button type="submit" class="btn btn-sm <%= clip.is_published ? 'btn-success' : 'btn-outline-secondary' %>">
+                                            <i class="bi <%= clip.is_published ? 'bi-check-circle-fill' : 'bi-eye-slash' %> me-1"></i>
+                                            <%= clip.is_published ? 'Publicado' : 'Oculto' %>
+                                        </button>
+                                    </form>
+                                </td>
+                                <td class="text-end pe-3">
+                                    <div class="d-flex justify-content-end gap-1">
+                                        <button type="button"
+                                                class="btn btn-sm btn-success text-white btn-open-share"
+                                                data-type="Videoclip"
+                                                data-title="<%= clip.title %>"
+                                                data-subtitle="<%= clip.artist || 'Hablemos de YHWH' %> (<%= clip.category || 'Alabanza' %>)"
+                                                data-url="/videoclips/<%= clip.id %>"
+                                                title="Compartir videoclip">
+                                            <i class="bi bi-share-fill"></i>
+                                        </button>
+                                        <a href="/videoclips/<%= clip.id %>" target="_blank" class="btn btn-sm btn-outline-light" title="Ver página del videoclip">
+                                            <i class="bi bi-box-arrow-up-right"></i>
+                                        </a>
+                                        <a href="/admin/videoclips/edit/<%= clip.id %>" class="btn btn-sm btn-outline-info" title="Editar videoclip">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                        <form action="/admin/videoclips/delete/<%= clip.id %>"
+                                              method="POST"
+                                              class="d-inline"
+                                              onsubmit="return confirm('¿Eliminar este videoclip permanentemente?')">
+                                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar videoclip">
+                                                <i class="bi bi-trash3-fill"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        <% }); %>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<!-- CREATE MODAL -->
+<div class="modal fade" id="createVideoclipModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content bg-dark text-white border border-secondary">
+            <form action="/admin/videoclips/create" method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title fw-bold">
+                        <i class="bi bi-film text-warning me-2"></i>Subir Nuevo Videoclip
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-7">
+                            <label class="form-label fw-semibold">Título del Videoclip *</label>
+                            <input type="text" name="title" class="form-control bg-dark text-white border-secondary" required placeholder="Ej: Cruzar el Jordán (Videoclip Oficial)">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label fw-semibold">Intérprete / Autor</label>
+                            <input type="text" name="artist" class="form-control bg-dark text-white border-secondary" value="Hablemos de YHWH" placeholder="Ej: Hablemos de YHWH">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Categoría</label>
+                            <select name="category" class="form-select bg-dark text-white border-secondary">
+                                <option value="Alabanza">Alabanza</option>
+                                <option value="Adoración">Adoración</option>
+                                <option value="Shabat">Shabat</option>
+                                <option value="Santas Convocaciones">Santas Convocaciones</option>
+                                <option value="Infantil">Infantil</option>
+                                <option value="En Vivo">En Vivo</option>
+                                <option value="Reflexión">Reflexión</option>
+                                <option value="Videoclip Oficial">Videoclip Oficial</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Duración (Opcional)</label>
+                            <input type="text" name="duration_label" class="form-control bg-dark text-white border-secondary" placeholder="Ej: 4:25">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Fecha (Opcional)</label>
+                            <input type="date" name="release_date" class="form-control bg-dark text-white border-secondary">
+                        </div>
+
+                        <!-- Enlaces / Archivo de Video -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold text-danger"><i class="bi bi-youtube me-1"></i> Enlace de YouTube</label>
+                            <input type="url" name="youtube_url" class="form-control bg-dark text-white border-secondary" placeholder="https://www.youtube.com/watch?v=... o https://youtu.be/...">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold" style="color: #60a5fa;"><i class="bi bi-facebook me-1"></i> Enlace de Facebook (Opcional)</label>
+                            <input type="url" name="facebook_url" class="form-control bg-dark text-white border-secondary" placeholder="https://www.facebook.com/...">
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold text-info"><i class="bi bi-camera-video-fill me-1"></i> O subir archivo de video propio (MP4 / WebM)</label>
+                            <input type="file" name="video_file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" class="form-control bg-dark text-white border-secondary">
+                            <div class="form-text text-white-50">Puedes pegar un enlace de YouTube/Facebook, subir un archivo MP4 o combinar ambos.</div>
+                        </div>
+
+                        <!-- Portada / Miniatura -->
+                        <div class="col-12">
+                            <div class="p-3 rounded-3 border border-warning border-opacity-50" style="background: rgba(212,168,83,0.06);">
+                                <div class="row g-3 align-items-center">
+                                    <div class="col-md-7">
+                                        <label class="form-label fw-bold text-warning mb-1">
+                                            <i class="bi bi-image me-1"></i> Portada / Miniatura Nítida (Opcional)
+                                        </label>
+                                        <input type="file" name="cover_image_file" id="createClipCoverInput" accept="image/jpeg,image/png,image/webp,image/gif" class="form-control form-control-sm bg-dark text-white border-secondary mb-2">
+                                        <input type="text" name="cover_image" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="O pegar URL / ruta de imagen (si no subes, se usa la de YouTube)">
+                                    </div>
+                                    <div class="col-md-5 text-center">
+                                        <div class="rounded-3 overflow-hidden border border-secondary mx-auto d-flex align-items-center justify-content-center" style="width: 100%; max-width: 220px; aspect-ratio: 16/9; background: #000;">
+                                            <img id="createClipCoverPreview" src="" alt="Vista previa" class="w-100 h-100 d-none" style="object-fit: cover;">
+                                            <span id="createClipCoverFallback" class="text-white-50 small"><i class="bi bi-image fs-3 d-block"></i>Vista previa 16:9</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Descripción / Cita Bíblica</label>
+                            <textarea name="description" rows="2" class="form-control bg-dark text-white border-secondary" placeholder="Breve reseña del videoclip o versículo inspirador..."></textarea>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold text-warning"><i class="bi bi-card-text me-1"></i> Letra del Cántico (Opcional)</label>
+                            <textarea name="lyrics" rows="4" class="form-control bg-dark text-white border-secondary" placeholder="Pega aquí la letra completa si deseas mostrarla debajo del video..."></textarea>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="is_featured" value="1" id="createClipFeatured">
+                                <label class="form-check-label text-warning fw-semibold" for="createClipFeatured">Destacar primero en el reproductor</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="is_published" value="1" id="createClipPublished" checked>
+                                <label class="form-check-label text-white fw-semibold" for="createClipPublished">Publicado / visible en la web</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-warning text-dark fw-bold px-4">
+                        <i class="bi bi-cloud-upload-fill me-1"></i> Guardar Videoclip
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('clipAdminSearch');
+    const catSelect = document.getElementById('clipAdminCatFilter');
+    const countEl = document.getElementById('clipAdminVisibleCount');
+    const rows = document.querySelectorAll('#videoclipsAdminTable tbody tr.clip-admin-row');
+
+    function filterClips() {
+        const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        const cat = catSelect ? catSelect.value : '';
+        let visible = 0;
+        rows.forEach(r => {
+            const okSearch = !q || (r.dataset.search || '').includes(q);
+            const okCat = !cat || (r.dataset.cat || '') === cat;
+            const show = okSearch && okCat;
+            r.style.display = show ? '' : 'none';
+            if (show) visible++;
+        });
+        if (countEl) countEl.textContent = visible;
+    }
+
+    if (searchInput) searchInput.addEventListener('input', filterClips);
+    if (catSelect) catSelect.addEventListener('change', filterClips);
+
+    const fileInput = document.getElementById('createClipCoverInput');
+    const previewImg = document.getElementById('createClipCoverPreview');
+    const fallback = document.getElementById('createClipCoverFallback');
+    if (fileInput && previewImg) {
+        fileInput.addEventListener('change', function() {
+            const f = this.files && this.files[0];
+            if (!f) {
+                previewImg.classList.add('d-none');
+                if (fallback) fallback.classList.remove('d-none');
+                return;
+            }
+            previewImg.src = URL.createObjectURL(f);
+            previewImg.classList.remove('d-none');
+            if (fallback) fallback.classList.add('d-none');
+        });
+    }
+});
+</script>

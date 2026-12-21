@@ -1,0 +1,194 @@
+<!-- Sidebar -->
+<%- include('partials/_sidebar') %>
+
+<main class="col-md-10 main-content">
+    <div class="page-header d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h1 class="text-white"><i class="bi bi-pencil-square me-2 text-warning"></i>Editar Videoclip</h1>
+            <p class="text-white-50 mb-0">Videoclips • Editando: <strong class="text-warning"><%= item.title %></strong></p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/videoclips/<%= item.id %>" target="_blank" class="btn btn-outline-light"><i class="bi bi-eye"></i> Ver en la Web</a>
+            <a href="/admin/videoclips" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Volver a la lista</a>
+        </div>
+    </div>
+
+    <% if (typeof msg !== 'undefined' && msg) { %>
+        <div class="alert alert-success border border-success d-flex align-items-center justify-content-between mb-4">
+            <div><i class="bi bi-check-circle-fill me-2"></i><%= msg %></div>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+        </div>
+    <% } %>
+    <% if (typeof error !== 'undefined' && error) { %>
+        <div class="alert alert-danger border border-danger d-flex align-items-center justify-content-between mb-4">
+            <div><i class="bi bi-exclamation-triangle-fill me-2"></i><%= error %></div>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+        </div>
+    <% } %>
+
+    <%
+        let releaseDateVal = '';
+        if (item.release_date) {
+            try { releaseDateVal = new Date(item.release_date).toISOString().split('T')[0]; } catch (e) {}
+        }
+        const ytMatch = item.youtube_url ? String(item.youtube_url).match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|shorts\/|live\/|watch\?v=|watch\?.+&v=))([a-zA-Z0-9_-]{11})/) : null;
+        const ytThumb = (ytMatch && ytMatch[1]) ? ('https://i.ytimg.com/vi/' + ytMatch[1] + '/hqdefault.jpg') : '';
+        const previewSrc = item.cover_image || ytThumb;
+    %>
+
+    <div class="glass-panel p-4 rounded-3 border border-secondary border-opacity-25">
+        <form action="/admin/videoclips/update" method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="id" value="<%= item.id %>">
+            <input type="hidden" name="clear_cover" id="editClearCoverFlag" value="0">
+
+            <div class="row g-3">
+                <div class="col-md-7">
+                    <label class="form-label fw-semibold">Título del Videoclip *</label>
+                    <input type="text" name="title" class="form-control bg-dark text-white border-secondary" required value="<%= item.title %>">
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label fw-semibold">Intérprete / Autor</label>
+                    <input type="text" name="artist" class="form-control bg-dark text-white border-secondary" value="<%= item.artist || 'Hablemos de YHWH' %>">
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Categoría</label>
+                    <select name="category" class="form-select bg-dark text-white border-secondary">
+                        <% const cats = ['Alabanza', 'Adoración', 'Shabat', 'Santas Convocaciones', 'Infantil', 'En Vivo', 'Reflexión', 'Videoclip Oficial']; %>
+                        <% cats.forEach(c => { %>
+                            <option value="<%= c %>" <%= (item.category === c) ? 'selected' : '' %>><%= c %></option>
+                        <% }); %>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Duración</label>
+                    <input type="text" name="duration_label" class="form-control bg-dark text-white border-secondary" value="<%= item.duration_label || '' %>" placeholder="Ej: 4:25">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Fecha</label>
+                    <input type="date" name="release_date" class="form-control bg-dark text-white border-secondary" value="<%= releaseDateVal %>">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Orden</label>
+                    <input type="number" name="sort_order" class="form-control bg-dark text-white border-secondary" value="<%= item.sort_order || 0 %>" min="0">
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold text-danger"><i class="bi bi-youtube me-1"></i> Enlace de YouTube</label>
+                    <input type="url" name="youtube_url" class="form-control bg-dark text-white border-secondary" value="<%= item.youtube_url || '' %>" placeholder="https://www.youtube.com/watch?v=...">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold" style="color: #60a5fa;"><i class="bi bi-facebook me-1"></i> Enlace de Facebook</label>
+                    <input type="url" name="facebook_url" class="form-control bg-dark text-white border-secondary" value="<%= item.facebook_url || '' %>" placeholder="https://www.facebook.com/...">
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label fw-semibold text-info"><i class="bi bi-camera-video-fill me-1"></i> Reemplazar o Subir Video MP4 / WebM</label>
+                    <input type="file" name="video_file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" class="form-control bg-dark text-white border-secondary">
+                    <% if (item.video_file) { %>
+                        <div class="mt-2 small text-success"><i class="bi bi-check-circle-fill me-1"></i> Archivo actual: <code><%= item.video_file %></code></div>
+                    <% } %>
+                </div>
+
+                <!-- Portada / Miniatura -->
+                <div class="col-12">
+                    <div class="p-3 rounded-3 border border-warning border-opacity-50" style="background: rgba(212,168,83,0.06);">
+                        <div class="row g-3 align-items-center">
+                            <div class="col-md-7">
+                                <label class="form-label fw-bold text-warning mb-1">
+                                    <i class="bi bi-image me-1"></i> Portada / Miniatura Nítida
+                                </label>
+                                <input type="file" name="cover_image_file" id="editClipCoverInput" accept="image/jpeg,image/png,image/webp,image/gif" class="form-control form-control-sm bg-dark text-white border-secondary mb-2">
+                                <input type="text" name="cover_image" id="editClipCoverUrl" class="form-control form-control-sm bg-dark text-white border-secondary mb-2" value="<%= item.cover_image || '' %>" placeholder="Ruta o URL de portada">
+                                <% if (item.cover_image) { %>
+                                    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill" id="editClipClearCoverBtn">
+                                        <i class="bi bi-trash me-1"></i> Quitar portada personalizada
+                                    </button>
+                                <% } %>
+                            </div>
+                            <div class="col-md-5 text-center">
+                                <div class="rounded-3 overflow-hidden border border-secondary mx-auto d-flex align-items-center justify-content-center" style="width: 100%; max-width: 240px; aspect-ratio: 16/9; background: #000;">
+                                    <img id="editClipCoverPreview" src="<%= previewSrc || '' %>" alt="Vista previa" class="w-100 h-100 <%= previewSrc ? '' : 'd-none' %>" style="object-fit: cover;">
+                                    <span id="editClipCoverFallback" class="text-white-50 small <%= previewSrc ? 'd-none' : '' %>"><i class="bi bi-image fs-3 d-block"></i>Sin portada</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label fw-semibold">Descripción / Cita Bíblica</label>
+                    <textarea name="description" rows="3" class="form-control bg-dark text-white border-secondary"><%= item.description || '' %></textarea>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label fw-semibold text-warning"><i class="bi bi-card-text me-1"></i> Letra del Cántico</label>
+                    <textarea name="lyrics" rows="6" class="form-control bg-dark text-white border-secondary"><%= item.lyrics || '' %></textarea>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="is_featured" value="1" id="editClipFeatured" <%= item.is_featured ? 'checked' : '' %>>
+                        <label class="form-check-label text-warning fw-semibold" for="editClipFeatured">Destacar primero en el reproductor</label>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="is_published" value="1" id="editClipPublished" <%= item.is_published ? 'checked' : '' %>>
+                        <label class="form-check-label text-white fw-semibold" for="editClipPublished">Publicado / visible en la web</label>
+                    </div>
+                </div>
+
+                <div class="col-12 pt-3 d-flex justify-content-end gap-2 border-top border-secondary border-opacity-25">
+                    <a href="/admin/videoclips" class="btn btn-outline-secondary">Cancelar</a>
+                    <button type="submit" class="btn btn-warning text-dark fw-bold px-4">
+                        <i class="bi bi-save2-fill me-1"></i> Guardar Cambios
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</main>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const fileInput = document.getElementById('editClipCoverInput');
+    const urlInput = document.getElementById('editClipCoverUrl');
+    const clearFlag = document.getElementById('editClearCoverFlag');
+    const clearBtn = document.getElementById('editClipClearCoverBtn');
+    const preview = document.getElementById('editClipCoverPreview');
+    const fallback = document.getElementById('editClipCoverFallback');
+
+    if (fileInput && preview) {
+        fileInput.addEventListener('change', function() {
+            const f = this.files && this.files[0];
+            if (!f) return;
+            if (clearFlag) clearFlag.value = '0';
+            preview.src = URL.createObjectURL(f);
+            preview.classList.remove('d-none');
+            if (fallback) fallback.classList.add('d-none');
+        });
+    }
+    if (urlInput && preview) {
+        urlInput.addEventListener('input', function() {
+            if (clearFlag) clearFlag.value = '0';
+            const v = this.value.trim();
+            if (v) {
+                preview.src = v;
+                preview.classList.remove('d-none');
+                if (fallback) fallback.classList.add('d-none');
+            }
+        });
+    }
+    if (clearBtn) {
+        clearBtn.addEventListener('click', function() {
+            if (clearFlag) clearFlag.value = '1';
+            if (urlInput) urlInput.value = '';
+            if (fileInput) fileInput.value = '';
+            if (preview) preview.classList.add('d-none');
+            if (fallback) fallback.classList.remove('d-none');
+        });
+    }
+});
+</script>

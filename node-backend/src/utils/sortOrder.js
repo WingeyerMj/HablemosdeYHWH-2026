@@ -22,7 +22,8 @@ const SORTABLE_TABLES = {
     'semillas-manualidades': 'semillas_manualidades',
     'parashot-infantiles': 'parashot_infantiles',
     'reuniones-shabat-ninos': 'reuniones_shabat_ninos',
-    musica: 'music_tracks'
+    musica: 'music_tracks',
+    videoclips: 'videoclips'
 };
 
 const ensured = new Set();
