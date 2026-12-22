@@ -123,6 +123,9 @@ app.use(async (req, res, next) => {
     res.locals.footerLinks = {};
     res.locals.siteSettings = {};
     res.locals.globalMusicTracks = [];
+    const reqPathLower = (req.path || '').toLowerCase();
+    const isSemillasRoute = /^\/semillas(-de-torah)?(\/|$)/.test(reqPathLower);
+    res.locals.musicPlaylistMode = isSemillasRoute ? 'semillas' : 'general';
     res.locals.getAudioMime = (url) => {
         if (!url || typeof url !== 'string') return 'audio/mpeg';
         const clean = url.split('?')[0].split('#')[0].toLowerCase();
@@ -155,7 +158,15 @@ app.use(async (req, res, next) => {
         const footerConfig = await FooterModel.getFooterConfig().catch(() => ({}));
         const footerLinks = await FooterModel.getFooterLinks().catch(() => ({}));
         const siteSettings = await SiteSettings.getMap().catch(() => ({}));
-        const globalMusicTracks = await MusicTrack.getAutoPlaylist().catch(() => []);
+        let globalMusicTracks = [];
+        if (isSemillasRoute) {
+            const semillasTracks = await MusicTrack.getBySection('semillas').catch(() => []);
+            globalMusicTracks = semillasTracks.length > 0
+                ? semillasTracks
+                : await MusicTrack.getAutoPlaylist().catch(() => []);
+        } else {
+            globalMusicTracks = await MusicTrack.getAutoPlaylist().catch(() => []);
+        }
         
         res.locals.navbarDynamicSections = navSections;
         res.locals.footerConfig = footerConfig;

@@ -150,12 +150,37 @@ class MusicTrack {
         }
     }
 
+    static extractLeadingNumber(title) {
+        if (!title || typeof title !== 'string') return null;
+        const m = title.trim().match(/^(\d+)\s*[-–—.):]?\s*/);
+        if (!m) return null;
+        const n = parseInt(m[1], 10);
+        return Number.isFinite(n) ? n : null;
+    }
+
+    static sortByLeadingNumber(rows) {
+        if (!Array.isArray(rows) || rows.length <= 1) return rows || [];
+        return [...rows].sort((a, b) => {
+            const numA = this.extractLeadingNumber(a && a.title);
+            const numB = this.extractLeadingNumber(b && b.title);
+            const hasA = numA !== null;
+            const hasB = numB !== null;
+
+            if (hasA && hasB) {
+                if (numA !== numB) return numA - numB;
+                return String(a.title || '').localeCompare(String(b.title || ''), 'es', { sensitivity: 'base' });
+            }
+            if (hasA !== hasB) return hasA ? -1 : 1;
+            return 0;
+        });
+    }
+
     static async getAll() {
         await this.ensureTable();
         const [rows] = await db.query(
             'SELECT * FROM music_tracks ORDER BY CASE WHEN sort_order > 0 THEN sort_order ELSE 999999 END ASC, id DESC'
         );
-        return rows || [];
+        return this.sortByLeadingNumber(rows || []);
     }
 
     static async getActive() {
@@ -165,7 +190,7 @@ class MusicTrack {
         const [rows] = await db.query(
             `SELECT * FROM music_tracks WHERE is_active = ${activeVal} ORDER BY CASE WHEN sort_order > 0 THEN sort_order ELSE 999999 END ASC, id DESC`
         );
-        return rows || [];
+        return this.sortByLeadingNumber(rows || []);
     }
 
     static async getAutoPlaylist() {
@@ -175,7 +200,7 @@ class MusicTrack {
         const [rows] = await db.query(
             `SELECT * FROM music_tracks WHERE is_active = ${activeVal} AND in_auto_playlist = ${activeVal} ORDER BY sort_order ASC, id DESC`
         );
-        return rows || [];
+        return this.sortByLeadingNumber(rows || []);
     }
 
     static async getBySection(section = 'general') {
@@ -186,12 +211,12 @@ class MusicTrack {
             const [rows] = await db.query(
                 `SELECT * FROM music_tracks WHERE is_active = ${activeVal} AND (target_section IN ('semillas', 'ambas') OR category = 'Infantil') ORDER BY sort_order ASC, id DESC`
             );
-            return rows || [];
+            return this.sortByLeadingNumber(rows || []);
         }
         const [rows] = await db.query(
             `SELECT * FROM music_tracks WHERE is_active = ${activeVal} AND (target_section IN ('general', 'ambas') OR target_section IS NULL) ORDER BY sort_order ASC, id DESC`
         );
-        return rows || [];
+        return this.sortByLeadingNumber(rows || []);
     }
 
     static async getById(id) {
