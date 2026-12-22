@@ -297,6 +297,21 @@ router.post('/newsletter', async (req, res) => {
     }
 });
 
+// POST /api/videoclips/:id/view - Registrar visualización de videoclip
+router.post('/videoclips/:id/view', async (req, res) => {
+    try {
+        const clipId = parseInt(req.params.id, 10);
+        if (!clipId || isNaN(clipId)) {
+            return res.status(400).json({ ok: false, error: 'ID inválido' });
+        }
+        const Videoclip = require('../models/Videoclip');
+        await Videoclip.incrementViews(clipId);
+        return res.json({ ok: true });
+    } catch (e) {
+        return res.status(500).json({ ok: false, error: 'No se pudo completar la solicitud.' });
+    }
+});
+
 // POST /api/noticias-shorts/:id/view - Registrar visualización de short de noticias
 router.post('/noticias-shorts/:id/view', async (req, res) => {
     try {

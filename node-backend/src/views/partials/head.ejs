@@ -26,7 +26,7 @@
             const origin = L.siteOrigin || 'https://www.hablemosdeyhwh.com';
             const abs = (u) => !u ? '' : (/^https?:\/\//i.test(u) ? u : origin + (u.startsWith('/') ? '' : '/') + u);
             const t = ent ? pick(ent.title) : '';
-            let d = ent ? strip(pick(ent.summary, ent.key_verse, ent.description, ent.subtitle, ent.biblical_reference, ent.content)) : '';
+            let d = ent ? strip(pick(ent.summary, ent.key_verse, ent.description, ent.subtitle, ent.biblical_reference, ent.artist, ent.content)) : '';
             if (d.length > 200) d = d.substring(0, 197) + '...';
             const img = ent ? pick(ent.image_url, ent.main_image, ent.thumbnail_url, ent.cover_image, ent.image) : '';
             return {

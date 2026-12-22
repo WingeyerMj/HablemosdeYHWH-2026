@@ -26,11 +26,14 @@
                     <h1 class="mb-1 text-white fw-bold" style="font-size: 2.3rem;">Música — Hablemos de YHWH</h1>
                     <p class="text-white-50 mb-0">Escucha y descarga cánticos de alabanza, melodías de Shabat y canciones infantiles con sonido suave.</p>
                 </div>
-                <nav class="breadcrumbs mt-3 mt-lg-0">
+                <nav class="breadcrumbs mt-3 mt-lg-0 d-flex flex-column align-items-lg-end gap-2">
                     <ol>
                         <li><a href="/">Inicio</a></li>
                         <li class="current">Música</li>
                     </ol>
+                    <a href="/videoclips" class="btn btn-sm rounded-pill px-3 py-1 fw-semibold d-inline-flex align-items-center gap-2" style="background: rgba(212,168,83,0.16); color: #f5cf7c; border: 1px solid rgba(212,168,83,0.45);">
+                        <i class="bi bi-film"></i> Ir a Videoclips
+                    </a>
                 </nav>
             </div>
         </div>
@@ -130,7 +133,7 @@
                                                 <i class="bi bi-repeat"></i>
                                             </button>
 
-                                            <!-- BOTÓN DESCARGAR EN EL REPRODUCTOR PRINCIPAL -->
+                                             <!-- BOTÓN DESCARGAR Y COMPARTIR EN EL REPRODUCTOR PRINCIPAL -->
                                             <a id="stageDownloadBtn"
                                                href="/musica/download/<%= musicList[0].id %>"
                                                class="btn btn-outline-warning rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2 ms-1"
@@ -138,6 +141,18 @@
                                                 <i class="bi bi-download"></i>
                                                 <span>Descargar MP3</span>
                                             </a>
+                                            <button type="button"
+                                                    id="stageShareBtn"
+                                                    class="btn btn-outline-light rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2 js-share-open"
+                                                    data-share-url="/musica/<%= musicList[0].id %>"
+                                                    data-share-title="<%= musicList[0].title %>"
+                                                    data-share-text="<%= musicList[0].description || ('Escucha ' + musicList[0].title + ' - ' + (musicList[0].artist || 'Hablemos de YHWH')) %>"
+                                                    data-share-image="<%= musicList[0].cover_image || '' %>"
+                                                    data-share-type="Música & Alabanza"
+                                                    title="Compartir esta canción">
+                                                <i class="bi bi-share-fill text-warning"></i>
+                                                <span>Compartir</span>
+                                            </button>
                                         </div>
 
                                         <div class="d-flex align-items-center gap-2 px-3 py-2 rounded-pill" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);">
@@ -242,6 +257,15 @@
                                                 <span title="Descargas"><i class="bi bi-download me-1"></i><%= track.downloads_count || 0 %></span>
                                             </div>
                                             <div class="d-flex align-items-center gap-2">
+                                                <%- include('partials/_share_buttons', {
+                                                    shareUrl: '/musica/' + track.id,
+                                                    shareTitle: track.title,
+                                                    shareText: track.description || ('Escucha "' + track.title + '" - ' + (track.artist || 'Hablemos de YHWH')),
+                                                    shareImage: track.cover_image || '',
+                                                    shareType: 'Música & Alabanza',
+                                                    variant: 'icon',
+                                                    theme: 'dark'
+                                                }) %>
                                                 <a href="/musica/download/<%= track.id %>"
                                                    class="btn btn-sm btn-outline-warning rounded-pill px-3 fw-semibold download-card-btn"
                                                    title="Descargar MP3"
@@ -447,6 +471,8 @@
         const nextBtn = document.getElementById('stageNextBtn');
         const repeatBtn = document.getElementById('stageRepeatBtn');
         const downloadBtn = document.getElementById('stageDownloadBtn');
+        const stageShareBtn = document.getElementById('stageShareBtn');
+        const initialTrackId = <%- JSON.stringify(typeof initialTrackId !== 'undefined' ? initialTrackId : null) %>;
         const volEl = document.getElementById('stageVolume');
         const volPct = document.getElementById('stageVolumePct');
         const lyricsWrap = document.getElementById('stageLyricsWrap');
@@ -519,6 +545,13 @@
             }
             if (counterEl) counterEl.textContent = 'Pista ' + (activeIndex + 1) + ' de ' + tracks.length;
             if (downloadBtn) downloadBtn.href = '/musica/download/' + t.id;
+            if (stageShareBtn) {
+                stageShareBtn.dataset.shareUrl = '/musica/' + t.id;
+                stageShareBtn.dataset.shareTitle = t.title || 'Música';
+                stageShareBtn.dataset.shareText = t.description || ('Escucha "' + t.title + '" - ' + (t.artist || 'Hablemos de YHWH'));
+                stageShareBtn.dataset.shareImage = t.cover || '';
+                stageShareBtn.dataset.shareType = 'Música & Alabanza';
+            }
 
             if (t.cover) {
                 coverImg.src = t.cover;
@@ -614,7 +647,7 @@
 
         document.querySelectorAll('.music-track-card').forEach((card) => {
             card.addEventListener('click', (e) => {
-                if (e.target.closest('.download-card-btn')) return;
+                if (e.target.closest('.download-card-btn, .js-share-open, [data-share-net]')) return;
                 const idx = Number(card.dataset.index);
                 ensureAudioAnalyser();
                 if (idx === activeIndex && !audio.paused) {
@@ -842,8 +875,13 @@
             requestAnimationFrame(renderSpectrumFrame);
         }
 
-        // Cargar primera pista y reproducir automáticamente con volumen suave (20%)
-        loadStageTrack(0, true);
+        // Cargar pista solicitada por URL (/musica/:id) o la primera pista, y reproducir a volumen suave (20%)
+        let startIndex = 0;
+        if (initialTrackId !== null) {
+            const foundIdx = tracks.findIndex(t => Number(t.id) === Number(initialTrackId));
+            if (foundIdx >= 0) startIndex = foundIdx;
+        }
+        loadStageTrack(startIndex, true);
         requestAnimationFrame(renderSpectrumFrame);
 
         // Si el navegador bloquea el autoplay inicial, iniciar al primer clic/toque en la página

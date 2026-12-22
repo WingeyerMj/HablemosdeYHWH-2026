@@ -4011,6 +4011,207 @@ const adminController = {
         }
     },
 
+    // ==================== VIDEOCLIPS ====================
+    videoclipsPage: async (req, res) => {
+        try {
+            const Videoclip = require('../models/Videoclip');
+            const clips = await Videoclip.getAll();
+            res.render('admin/videoclips', {
+                layout: 'admin/layout',
+                activePage: 'videoclips',
+                clips,
+                msg: req.query.msg || null,
+                error: req.query.error || null
+            });
+        } catch (error) {
+            console.error('Error videoclipsPage:', error);
+            res.status(500).send('Error interno cargando Videoclips: ' + error.message);
+        }
+    },
+
+    createVideoclip: async (req, res) => {
+        try {
+            const Videoclip = require('../models/Videoclip');
+            let {
+                title, artist, category, youtube_url, facebook_url,
+                video_file, cover_image, duration_label, release_date,
+                description, lyrics, sort_order, is_featured, is_published
+            } = req.body;
+
+            if (req.files && req.files.length > 0) {
+                const filesList = Array.isArray(req.files) ? req.files : Object.values(req.files).flat();
+                for (const f of filesList) {
+                    if (f.fieldname === 'video_file' || (f.mimetype && f.mimetype.startsWith('video/'))) {
+                        video_file = '/uploads/videos/' + f.filename;
+                    } else if (f.fieldname === 'cover_image_file' || (f.mimetype && f.mimetype.startsWith('image/'))) {
+                        cover_image = '/uploads/videoclips/' + f.filename;
+                    }
+                }
+            }
+
+            if (!title || !title.trim()) {
+                return res.redirect('/admin/videoclips?error=' + encodeURIComponent('El título del videoclip es obligatorio.'));
+            }
+
+            let cleanYt = youtube_url ? youtube_url.trim() : null;
+            let cleanFb = facebook_url ? facebook_url.trim() : null;
+            if (!cleanFb && cleanYt && /facebook\.com|fb\.watch/i.test(cleanYt)) {
+                cleanFb = cleanYt;
+                cleanYt = null;
+            } else if (!cleanYt && cleanFb && /youtube\.com|youtu\.be/i.test(cleanFb)) {
+                cleanYt = cleanFb;
+                cleanFb = null;
+            }
+
+            if (!cleanYt && !cleanFb && (!video_file || !String(video_file).trim())) {
+                return res.redirect('/admin/videoclips?error=' + encodeURIComponent('Debes ingresar un enlace de YouTube, Facebook o subir un archivo de video.'));
+            }
+
+            await Videoclip.create({
+                title: title.trim(),
+                artist: artist ? artist.trim() : 'Hablemos de YHWH',
+                category: category || 'Alabanza',
+                youtube_url: cleanYt,
+                facebook_url: cleanFb,
+                video_file: video_file ? String(video_file).trim() : null,
+                cover_image: cover_image ? String(cover_image).trim() : null,
+                duration_label: duration_label ? duration_label.trim() : null,
+                release_date: release_date || null,
+                description: description ? description.trim() : null,
+                lyrics: lyrics ? lyrics.trim() : null,
+                sort_order: sort_order !== undefined && sort_order !== '' ? parseInt(sort_order, 10) : 0,
+                is_featured: is_featured === '1' || is_featured === true || is_featured === 'on',
+                is_published: is_published === '1' || is_published === true || is_published === 'on'
+            });
+
+            res.redirect('/admin/videoclips?msg=' + encodeURIComponent('Videoclip guardado y publicado exitosamente.'));
+        } catch (error) {
+            console.error('Error createVideoclip:', error);
+            res.redirect('/admin/videoclips?error=' + encodeURIComponent('Error al guardar el videoclip: ' + error.message));
+        }
+    },
+
+    editVideoclipPage: async (req, res) => {
+        try {
+            const Videoclip = require('../models/Videoclip');
+            const item = await Videoclip.getById(req.params.id);
+            if (!item) {
+                return res.redirect('/admin/videoclips?error=' + encodeURIComponent('Videoclip no encontrado.'));
+            }
+            res.render('admin/edit_videoclip', {
+                layout: 'admin/layout',
+                activePage: 'videoclips',
+                item,
+                msg: req.query.msg || null,
+                error: req.query.error || null
+            });
+        } catch (error) {
+            console.error('Error editVideoclipPage:', error);
+            res.redirect('/admin/videoclips?error=' + encodeURIComponent(error.message));
+        }
+    },
+
+    updateVideoclip: async (req, res) => {
+        try {
+            const Videoclip = require('../models/Videoclip');
+            let {
+                id, title, artist, category, youtube_url, facebook_url,
+                video_file, cover_image, duration_label, release_date,
+                description, lyrics, sort_order, is_featured, is_published
+            } = req.body;
+
+            const existing = await Videoclip.getById(id);
+            if (!existing) {
+                return res.redirect('/admin/videoclips?error=' + encodeURIComponent('Videoclip no encontrado.'));
+            }
+
+            if (req.files && req.files.length > 0) {
+                const filesList = Array.isArray(req.files) ? req.files : Object.values(req.files).flat();
+                for (const f of filesList) {
+                    if (f.fieldname === 'video_file' || (f.mimetype && f.mimetype.startsWith('video/'))) {
+                        video_file = '/uploads/videos/' + f.filename;
+                    } else if (f.fieldname === 'cover_image_file' || (f.mimetype && f.mimetype.startsWith('image/'))) {
+                        cover_image = '/uploads/videoclips/' + f.filename;
+                    }
+                }
+            }
+
+            if ((!video_file || !String(video_file).trim()) && existing.video_file) {
+                video_file = existing.video_file;
+            }
+            if ((!cover_image || !String(cover_image).trim()) && existing.cover_image && req.body.clear_cover !== '1') {
+                cover_image = existing.cover_image;
+            } else if (req.body.clear_cover === '1') {
+                cover_image = null;
+            }
+
+            let cleanYt = youtube_url ? youtube_url.trim() : null;
+            let cleanFb = facebook_url ? facebook_url.trim() : null;
+            if (!cleanFb && cleanYt && /facebook\.com|fb\.watch/i.test(cleanYt)) {
+                cleanFb = cleanYt;
+                cleanYt = null;
+            } else if (!cleanYt && cleanFb && /youtube\.com|youtu\.be/i.test(cleanFb)) {
+                cleanYt = cleanFb;
+                cleanFb = null;
+            }
+
+            await Videoclip.update(id, {
+                title: title ? title.trim() : existing.title,
+                artist: artist ? artist.trim() : 'Hablemos de YHWH',
+                category: category || 'Alabanza',
+                youtube_url: cleanYt,
+                facebook_url: cleanFb,
+                video_file: video_file ? String(video_file).trim() : null,
+                cover_image: cover_image ? String(cover_image).trim() : null,
+                duration_label: duration_label ? duration_label.trim() : null,
+                release_date: release_date || null,
+                description: description ? description.trim() : null,
+                lyrics: lyrics ? lyrics.trim() : null,
+                sort_order: sort_order !== undefined && sort_order !== '' ? parseInt(sort_order, 10) : 0,
+                is_featured: is_featured === '1' || is_featured === true || is_featured === 'on',
+                is_published: is_published === '1' || is_published === true || is_published === 'on'
+            });
+
+            res.redirect('/admin/videoclips?msg=' + encodeURIComponent('Videoclip actualizado correctamente.'));
+        } catch (error) {
+            console.error('Error updateVideoclip:', error);
+            res.redirect('/admin/videoclips?error=' + encodeURIComponent(error.message));
+        }
+    },
+
+    toggleVideoclip: async (req, res) => {
+        try {
+            const Videoclip = require('../models/Videoclip');
+            await Videoclip.togglePublished(req.params.id);
+            res.redirect('/admin/videoclips?msg=' + encodeURIComponent('Estado de publicación actualizado.'));
+        } catch (error) {
+            console.error('Error toggleVideoclip:', error);
+            res.redirect('/admin/videoclips?error=' + encodeURIComponent(error.message));
+        }
+    },
+
+    toggleVideoclipFeatured: async (req, res) => {
+        try {
+            const Videoclip = require('../models/Videoclip');
+            await Videoclip.toggleFeatured(req.params.id);
+            res.redirect('/admin/videoclips?msg=' + encodeURIComponent('Estado de destacado actualizado.'));
+        } catch (error) {
+            console.error('Error toggleVideoclipFeatured:', error);
+            res.redirect('/admin/videoclips?error=' + encodeURIComponent(error.message));
+        }
+    },
+
+    deleteVideoclip: async (req, res) => {
+        try {
+            const Videoclip = require('../models/Videoclip');
+            await Videoclip.delete(req.params.id);
+            res.redirect('/admin/videoclips?msg=' + encodeURIComponent('Videoclip eliminado correctamente.'));
+        } catch (error) {
+            console.error('Error deleteVideoclip:', error);
+            res.redirect('/admin/videoclips?error=' + encodeURIComponent(error.message));
+        }
+    },
+
     reunionesShabatNinosPage: async (req, res) => {
         try {
             const ReunionShabatNinos = require('../models/ReunionShabatNinos');

@@ -361,6 +361,15 @@ class Interaction {
                         badge_color: 'bg-success'
                     };
                 }
+                case 'videoclips': {
+                    const [rows] = await db.query('SELECT id, title FROM videoclips WHERE id = ?', [entity_id]);
+                    return {
+                        section_name: 'Videoclips',
+                        title: rows[0]?.title || `Videoclip #${entity_id}`,
+                        url: `/videoclips/${entity_id}`,
+                        badge_color: 'bg-warning text-dark'
+                    };
+                }
                 default:
                     return {
                         section_name: entity_type || 'General',

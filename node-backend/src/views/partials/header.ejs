@@ -57,6 +57,13 @@
                 </li>
 
                 <li>
+                    <a href="/videoclips" class="<%= typeof page !== 'undefined' && page === 'videoclips' ? 'active' : '' %>">
+                        <i class="bi bi-film nav-ico"></i>
+                        <span>Videoclips</span>
+                    </a>
+                </li>
+
+                <li>
                     <a href="/tefilot" class="<%= typeof page !== 'undefined' && page === 'tefilot' ? 'active' : '' %>">
                         <i class="bi bi-bookmark-heart-fill nav-ico"></i>
                         <span>Tefilot</span>
@@ -148,6 +155,13 @@
             }
 
             /* Desktop: alinear icono junto al texto */
+            @media (min-width: 1200px) and (max-width: 1440px) {
+                .navmenu > ul > li > a {
+                    padding: 10px 6px !important;
+                    font-size: 13px !important;
+                    gap: 4px !important;
+                }
+            }
             @media (min-width: 1200px) {
                 .navmenu > ul > li > a {
                     display: inline-flex !important;
