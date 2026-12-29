@@ -4,6 +4,22 @@ const homeController = require('../controllers/homeController');
 const DynamicSection = require('../models/DynamicSection');
 const FooterModel = require('../models/FooterModel');
 const upload = require('../config/multer');
+const { getOptimizedOgImage } = require('../utils/ogImage');
+
+router.get('/og-preview', async (req, res) => {
+    try {
+        const src = typeof req.query.src === 'string' ? req.query.src : '';
+        const result = await getOptimizedOgImage(src);
+        if (!result) return res.sendStatus(404);
+        res.setHeader('Content-Type', result.contentType || 'image/jpeg');
+        res.setHeader('Content-Length', String(result.buffer.length));
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+        return res.send(result.buffer);
+    } catch (err) {
+        console.warn('Aviso /og-preview:', err.message);
+        return res.sendStatus(404);
+    }
+});
 
 router.get('/', homeController.index);
 router.get('/noticias', homeController.noticias);

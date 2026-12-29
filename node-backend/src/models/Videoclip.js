@@ -14,6 +14,7 @@ class Videoclip {
                         title VARCHAR(255) NOT NULL,
                         artist VARCHAR(150) DEFAULT 'Hablemos de YHWH',
                         category VARCHAR(100) DEFAULT 'Alabanza',
+                        target_section VARCHAR(60) DEFAULT 'general',
                         youtube_url VARCHAR(500) DEFAULT NULL,
                         facebook_url VARCHAR(500) DEFAULT NULL,
                         video_file VARCHAR(500) DEFAULT NULL,
@@ -32,6 +33,14 @@ class Videoclip {
                     CREATE INDEX IF NOT EXISTS idx_videoclips_published ON videoclips(is_published);
                     CREATE INDEX IF NOT EXISTS idx_videoclips_sort ON videoclips(sort_order, id);
                 `);
+                let hadTargetCol = false;
+                try { await db.query('SELECT target_section FROM videoclips LIMIT 1'); hadTargetCol = true; } catch (e) {}
+                if (!hadTargetCol) {
+                    try {
+                        await db.query(`ALTER TABLE videoclips ADD COLUMN IF NOT EXISTS target_section VARCHAR(60) DEFAULT 'general'`);
+                        await db.query(`UPDATE videoclips SET target_section = 'ambas' WHERE (target_section IS NULL OR target_section = 'general') AND (LOWER(COALESCE(artist,'')) LIKE '%semillas%' OR LOWER(COALESCE(category,'')) = 'infantil' OR LOWER(COALESCE(title,'')) LIKE '%semillas%')`);
+                    } catch (e) {}
+                }
             } else {
                 await db.query(`
                     CREATE TABLE IF NOT EXISTS videoclips (
@@ -39,6 +48,7 @@ class Videoclip {
                         title VARCHAR(255) NOT NULL,
                         artist VARCHAR(150) DEFAULT 'Hablemos de YHWH',
                         category VARCHAR(100) DEFAULT 'Alabanza',
+                        target_section VARCHAR(60) DEFAULT 'general',
                         youtube_url VARCHAR(500) DEFAULT NULL,
                         facebook_url VARCHAR(500) DEFAULT NULL,
                         video_file VARCHAR(500) DEFAULT NULL,
@@ -57,6 +67,14 @@ class Videoclip {
                         INDEX idx_videoclips_sort (sort_order, id)
                     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
                 `);
+                let hadTargetCol = false;
+                try { await db.query('SELECT target_section FROM videoclips LIMIT 1'); hadTargetCol = true; } catch (e) {}
+                if (!hadTargetCol) {
+                    try {
+                        await db.query(`ALTER TABLE videoclips ADD COLUMN target_section VARCHAR(60) DEFAULT 'general' AFTER category`);
+                        await db.query(`UPDATE videoclips SET target_section = 'ambas' WHERE (target_section IS NULL OR target_section = 'general') AND (LOWER(COALESCE(artist,'')) LIKE '%semillas%' OR LOWER(COALESCE(category,'')) = 'infantil' OR LOWER(COALESCE(title,'')) LIKE '%semillas%')`);
+                    } catch (e) {}
+                }
             }
         })().catch((err) => {
             _ensurePromise = null;
@@ -89,6 +107,22 @@ class Videoclip {
         return rows || [];
     }
 
+    static async getBySection(section = 'general') {
+        await this.ensureTable();
+        const isPostgres = !!process.env.DATABASE_URL;
+        const pubVal = isPostgres ? 'TRUE' : '1';
+        if (section === 'semillas') {
+            const [rows] = await db.query(
+                `SELECT * FROM videoclips WHERE is_published = ${pubVal} AND (target_section IN ('semillas', 'ambas') OR category = 'Infantil') ORDER BY is_featured DESC, CASE WHEN sort_order > 0 THEN sort_order ELSE 999999 END ASC, id DESC`
+            );
+            return rows || [];
+        }
+        const [rows] = await db.query(
+            `SELECT * FROM videoclips WHERE is_published = ${pubVal} AND (target_section IN ('general', 'ambas') OR target_section IS NULL) ORDER BY is_featured DESC, CASE WHEN sort_order > 0 THEN sort_order ELSE 999999 END ASC, id DESC`
+        );
+        return rows || [];
+    }
+
     static async getById(id) {
         await this.ensureTable();
         const [rows] = await db.query('SELECT * FROM videoclips WHERE id = ?', [id]);
@@ -105,10 +139,14 @@ class Videoclip {
             ? (data.is_featured === true || data.is_featured === 1 || data.is_featured === '1' || data.is_featured === 'on')
             : ((data.is_featured === true || data.is_featured === 1 || data.is_featured === '1' || data.is_featured === 'on') ? 1 : 0);
 
+        const validSections = ['general', 'semillas', 'ambas'];
+        const targetSection = validSections.includes(data.target_section) ? data.target_section : 'general';
+
         const params = [
             data.title,
             data.artist || 'Hablemos de YHWH',
             data.category || 'Alabanza',
+            targetSection,
             data.youtube_url || null,
             data.facebook_url || null,
             data.video_file || null,
@@ -124,8 +162,8 @@ class Videoclip {
 
         const sql = `
             INSERT INTO videoclips
-                (title, artist, category, youtube_url, facebook_url, video_file, cover_image, duration_label, release_date, description, lyrics, sort_order, is_featured, is_published)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (title, artist, category, target_section, youtube_url, facebook_url, video_file, cover_image, duration_label, release_date, description, lyrics, sort_order, is_featured, is_published)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ${isPostgres ? 'RETURNING id' : ''}
         `;
         const [result] = await db.query(sql, params);
@@ -147,10 +185,14 @@ class Videoclip {
             ? (data.is_featured === true || data.is_featured === 1 || data.is_featured === '1' || data.is_featured === 'on')
             : ((data.is_featured === true || data.is_featured === 1 || data.is_featured === '1' || data.is_featured === 'on') ? 1 : 0);
 
+        const validSections = ['general', 'semillas', 'ambas'];
+        const targetSection = validSections.includes(data.target_section) ? data.target_section : 'general';
+
         const params = [
             data.title,
             data.artist || 'Hablemos de YHWH',
             data.category || 'Alabanza',
+            targetSection,
             data.youtube_url || null,
             data.facebook_url || null,
             data.video_file || null,
@@ -170,6 +212,7 @@ class Videoclip {
             SET title = ?,
                 artist = ?,
                 category = ?,
+                target_section = ?,
                 youtube_url = ?,
                 facebook_url = ?,
                 video_file = ?,

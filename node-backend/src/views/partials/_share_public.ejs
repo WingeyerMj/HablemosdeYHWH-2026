@@ -266,14 +266,18 @@
 
     const isMobile = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
-    // Precarga la imagen como File (solo mismo dominio) para poder enviarla a Instagram/TikTok
+    // Precarga la imagen como File (solo mismo dominio) para poder enviarla al compartir nativo en móvil
     function prefetchImage(img) {
         if (!img || fileCache[img] !== undefined || !navigator.canShare) return;
         let src = img;
         try {
             const u = new URL(img, window.location.origin);
             if (u.origin !== window.location.origin) { fileCache[img] = null; return; }
-            src = u.href;
+            if (/^\/(uploads|assets)\/.*\.(jpg|jpeg|png|webp|gif|svg)$/i.test(u.pathname)) {
+                src = window.location.origin + '/og-preview?src=' + encodeURIComponent(u.pathname);
+            } else {
+                src = u.href;
+            }
         } catch (e) { fileCache[img] = null; return; }
         fileCache[img] = 'loading';
         fetch(src).then(r => r.ok ? r.blob() : null).then(blob => {

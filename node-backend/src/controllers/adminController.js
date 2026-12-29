@@ -4033,7 +4033,7 @@ const adminController = {
         try {
             const Videoclip = require('../models/Videoclip');
             let {
-                title, artist, category, youtube_url, facebook_url,
+                title, artist, category, target_section, youtube_url, facebook_url,
                 video_file, cover_image, duration_label, release_date,
                 description, lyrics, sort_order, is_featured, is_published
             } = req.body;
@@ -4071,6 +4071,7 @@ const adminController = {
                 title: title.trim(),
                 artist: artist ? artist.trim() : 'Hablemos de YHWH',
                 category: category || 'Alabanza',
+                target_section: target_section || 'general',
                 youtube_url: cleanYt,
                 facebook_url: cleanFb,
                 video_file: video_file ? String(video_file).trim() : null,
@@ -4115,7 +4116,7 @@ const adminController = {
         try {
             const Videoclip = require('../models/Videoclip');
             let {
-                id, title, artist, category, youtube_url, facebook_url,
+                id, title, artist, category, target_section, youtube_url, facebook_url,
                 video_file, cover_image, duration_label, release_date,
                 description, lyrics, sort_order, is_featured, is_published
             } = req.body;
@@ -4159,6 +4160,7 @@ const adminController = {
                 title: title ? title.trim() : existing.title,
                 artist: artist ? artist.trim() : 'Hablemos de YHWH',
                 category: category || 'Alabanza',
+                target_section: target_section || 'general',
                 youtube_url: cleanYt,
                 facebook_url: cleanFb,
                 video_file: video_file ? String(video_file).trim() : null,

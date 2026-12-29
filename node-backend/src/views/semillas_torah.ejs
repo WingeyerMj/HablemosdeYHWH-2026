@@ -249,6 +249,24 @@
                                     </span>
                                 </button>
                             </li>
+                            <!-- Tab: Videoclips Infantiles -->
+                            <li class="nav-item" role="presentation">
+                                <button
+                                    class="nav-link px-4 py-3 fw-bold d-flex align-items-center gap-2 shadow-sm semillas-tab-btn"
+                                    id="tab-videoclips-semillas" data-bs-toggle="pill"
+                                    data-bs-target="#pane-videoclips-semillas" type="button" role="tab"
+                                    style="border-radius: 16px; border: 2px solid #ec4899; background: linear-gradient(135deg, rgba(252,231,243,0.55), rgba(243,232,255,0.45)); font-size: 1rem; transition: all 0.3s ease;">
+                                    <span class="tab-btn-title">
+                                        <i class="bi bi-film fs-5" style="color: #db2777;"></i>
+                                        Videoclips
+                                    </span>
+                                    <span class="badge rounded-pill"
+                                        style="background: linear-gradient(135deg, #ec4899, #9333ea); color: #fff; font-size: 0.75rem;">
+                                        <%= (typeof videoclipsInfantiles !=='undefined' && videoclipsInfantiles) ?
+                                            videoclipsInfantiles.length : 0 %> 🎬 Videos Musicales
+                                    </span>
+                                </button>
+                            </li>
                             <!-- Tab 3: Alef-Bet Hebreo Infantil -->
                             <li class="nav-item" role="presentation">
                                 <button
@@ -3654,6 +3672,14 @@
                                                                                         <i class="bi bi-headphones me-1 text-warning"></i> <%= canto.plays_count || 0 %> reproducciones
                                                                                     </span>
                                                                                     <div class="d-flex align-items-center gap-2">
+                                                                                        <%- include('partials/_share_buttons', {
+                                                                                            shareUrl: '/musica/' + canto.id,
+                                                                                            shareTitle: canto.title,
+                                                                                            shareText: canto.description || ('Escucha "' + canto.title + '" en Semillas de Torah'),
+                                                                                            shareImage: canto.cover_image || '',
+                                                                                            shareType: 'Música Infantil',
+                                                                                            variant: 'chip'
+                                                                                        }) %>
                                                                                         <a href="/musica/download/<%= canto.id %>"
                                                                                             class="btn btn-sm btn-outline-warning text-dark fw-bold rounded-pill px-3 shadow-sm">
                                                                                             <i class="bi bi-download me-1"></i> Descargar Audio (MP3)
@@ -3666,6 +3692,212 @@
                                                                 <% }); %>
                                                             <% } %>
                                                         </div>
+                                                    </div>
+
+                                                    <!-- ============================================================ -->
+                                                    <!-- PESTAÑA: VIDEOCLIPS INFANTILES (SEMILLAS DE TORAH)           -->
+                                                    <!-- ============================================================ -->
+                                                    <div class="tab-pane fade" id="pane-videoclips-semillas" role="tabpanel">
+                                                        <!-- Banner Principal Videoclips Semillas -->
+                                                        <div class="p-4 p-md-5 mb-4 rounded-4 shadow-sm border-0 position-relative overflow-hidden"
+                                                            style="background: linear-gradient(135deg, #fdf2f8 0%, #fae8ff 50%, #fef3c7 100%); border-left: 6px solid #db2777 !important;">
+                                                            <div class="row align-items-center g-4">
+                                                                <div class="col-lg-8">
+                                                                    <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+                                                                        <span class="badge rounded-pill px-3 py-1 shadow-sm"
+                                                                            style="background: linear-gradient(135deg, #ec4899, #9333ea); color: #fff; font-size: 0.85rem; font-weight: 700;">
+                                                                            <i class="bi bi-film me-1"></i> Ministerio Infantil Semillas de Torah
+                                                                        </span>
+                                                                        <span class="badge rounded-pill bg-white text-dark border px-3 py-1 fw-bold" style="font-size: 0.82rem;">
+                                                                            🎬 Videoclips Musicales para Niños
+                                                                        </span>
+                                                                    </div>
+                                                                    <h2 class="fw-bold mb-2" style="color: #701a75; font-size: 2.2rem; line-height: 1.25;">
+                                                                        Videoclips de Semillas de Torah
+                                                                    </h2>
+                                                                    <p class="text-muted mb-4" style="font-size: 1.05rem; line-height: 1.7; max-width: 680px;">
+                                                                        Mira, canta y comparte en familia nuestros videoclips animados y canciones visuales diseñadas para que los más pequeños aprendan las porciones de la Torá con alegría.
+                                                                    </p>
+                                                                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                                                                        <button type="button" class="btn text-white fw-bold rounded-pill px-4 py-2 shadow-sm d-inline-flex align-items-center gap-2"
+                                                                            style="background: linear-gradient(135deg, #ec4899, #9333ea); border: none;"
+                                                                            onclick="activarTabCancionesSemillas()">
+                                                                            <i class="bi bi-music-note-beamed"></i> Escuchar Canciones (MP3)
+                                                                        </button>
+                                                                        <a href="/videoclips" class="btn btn-outline-dark fw-bold rounded-pill px-4 py-2 shadow-sm d-inline-flex align-items-center gap-2">
+                                                                            <i class="bi bi-collection-play"></i> Ver Todos los Videoclips
+                                                                        </a>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="col-lg-4 text-center">
+                                                                    <div class="p-3 bg-white rounded-4 shadow-sm d-inline-block border border-2"
+                                                                        style="border-color: #f472b6 !important; transform: rotate(1.5deg); max-width: 270px;">
+                                                                        <div class="display-3 mb-1" style="line-height: 1;">🎬</div>
+                                                                        <div class="fw-bold text-dark mt-2" style="font-size: 1.15rem;">¡Cantar y Ver en Familia!</div>
+                                                                        <div class="small text-muted">Videoclips con su portada, letra y opción para compartir</div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <% const listaVideoclipsSemillas = (typeof videoclipsInfantiles !== 'undefined' && Array.isArray(videoclipsInfantiles)) ? videoclipsInfantiles : []; %>
+
+                                                        <% if (listaVideoclipsSemillas.length === 0) { %>
+                                                            <div class="text-center py-5 bg-white rounded-4 border p-4 shadow-sm mb-4">
+                                                                <i class="bi bi-film fs-1 d-block mb-3" style="color: #db2777;"></i>
+                                                                <h4 class="fw-bold text-dark">Próximamente videoclips infantiles</h4>
+                                                                <p class="text-muted mb-3">Estamos preparando nuevos videoclips musicales de Semillas de Torah. Mientras tanto puedes disfrutar las canciones en audio o todos los videoclips generales.</p>
+                                                                <div class="d-flex justify-content-center gap-2 flex-wrap">
+                                                                    <button type="button" class="btn btn-warning text-dark rounded-pill px-4 py-2 fw-bold" onclick="activarTabCancionesSemillas()">
+                                                                        <i class="bi bi-music-note-beamed me-1"></i> Ir a Canciones Infantiles
+                                                                    </button>
+                                                                    <a href="/videoclips" class="btn btn-outline-dark rounded-pill px-4 py-2 fw-bold">
+                                                                        <i class="bi bi-film me-1"></i> Ver Sección Videoclips
+                                                                    </a>
+                                                                </div>
+                                                            </div>
+                                                        <% } else { %>
+                                                            <div class="row g-4 mb-5">
+                                                                <% listaVideoclipsSemillas.forEach((clip) => {
+                                                                    const ytMatch = clip.youtube_url ? String(clip.youtube_url).match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|shorts\/|live\/|watch\?v=|watch\?.+&v=))([a-zA-Z0-9_-]{11})/) : null;
+                                                                    const ytId = (ytMatch && ytMatch[1]) ? ytMatch[1] : null;
+                                                                    const fbUrl = (clip.facebook_url || '').trim();
+                                                                    const clipCover = clip.cover_image || (ytId ? ('https://i.ytimg.com/vi/' + ytId + '/maxresdefault.jpg') : '');
+                                                                    const fallbackThumb = ytId ? ('https://i.ytimg.com/vi/' + ytId + '/hqdefault.jpg') : '';
+                                                                    const clipDate = clip.release_date ? new Date(clip.release_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
+                                                                %>
+                                                                    <div class="col-lg-6">
+                                                                        <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden bg-white" style="border: 2px solid #fbcfe8 !important;">
+                                                                            <!-- Header -->
+                                                                            <div class="card-header border-0 py-3 px-4 d-flex align-items-center justify-content-between flex-wrap gap-2"
+                                                                                style="background: linear-gradient(135deg, #db2777, #7e22ce); color: #fff;">
+                                                                                <div class="d-flex align-items-center gap-2">
+                                                                                    <i class="bi bi-film fs-5"></i>
+                                                                                    <span class="fw-bold text-white"><%= clip.category || 'Videoclip Infantil' %></span>
+                                                                                </div>
+                                                                                <div class="d-flex align-items-center gap-2">
+                                                                                    <% if (clip.duration_label) { %>
+                                                                                        <span class="badge bg-white text-dark rounded-pill px-2 py-1 fw-bold" style="font-size: 0.78rem;">
+                                                                                            <i class="bi bi-clock me-1"></i><%= clip.duration_label %>
+                                                                                        </span>
+                                                                                    <% } %>
+                                                                                    <% if (clipDate) { %>
+                                                                                        <span class="badge bg-white bg-opacity-25 text-white rounded-pill px-2 py-1" style="font-size: 0.78rem;">
+                                                                                            <%= clipDate %>
+                                                                                        </span>
+                                                                                    <% } %>
+                                                                                </div>
+                                                                            </div>
+
+                                                                            <!-- Reproductor / Portada Nítida 16:9 -->
+                                                                            <div class="bg-black position-relative" id="semillasClipBox<%= clip.id %>" style="aspect-ratio: 16/9; overflow: hidden;">
+                                                                                <% if (ytId) { %>
+                                                                                    <div id="semillasClipFacade<%= clip.id %>"
+                                                                                        class="w-100 h-100 position-relative reunion-yt-facade"
+                                                                                        role="button"
+                                                                                        tabindex="0"
+                                                                                        style="cursor: pointer; background: #140a24;"
+                                                                                        onclick="activarVideoclipSemillas('<%= clip.id %>', 'yt', '<%= ytId %>')">
+                                                                                        <img src="<%= clipCover %>"
+                                                                                            alt="<%= clip.title %>"
+                                                                                            loading="lazy"
+                                                                                            decoding="async"
+                                                                                            class="w-100 h-100 reunion-yt-cover"
+                                                                                            style="object-fit: cover; display: block; transition: transform 0.35s ease;"
+                                                                                            <% if (fallbackThumb && clipCover !== fallbackThumb) { %>onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='<%= fallbackThumb %>';}"<% } %>>
+                                                                                        <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
+                                                                                            style="background: linear-gradient(to top, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.06) 50%); pointer-events: none;">
+                                                                                            <div class="reunion-yt-play-btn d-flex align-items-center justify-content-center shadow-lg"
+                                                                                                style="width: 72px; height: 50px; border-radius: 14px; background: rgba(230, 33, 23, 0.94); transition: transform 0.2s ease;">
+                                                                                                <i class="bi bi-play-fill text-white" style="font-size: 2.1rem; margin-left: 3px;"></i>
+                                                                                            </div>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                    <div id="semillasClipPlayer<%= clip.id %>" class="w-100 h-100 d-none">
+                                                                                        <iframe id="semillasClipIframe<%= clip.id %>" src="" class="w-100 h-100 border-0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen title="<%= clip.title %>"></iframe>
+                                                                                    </div>
+                                                                                <% } else if (clip.video_file) { %>
+                                                                                    <video controls poster="<%= clipCover %>" class="w-100 h-100 semillas-clip-video" data-clip-id="<%= clip.id %>" style="object-fit: contain;" preload="metadata" playsinline>
+                                                                                        <source src="<%= clip.video_file %>">
+                                                                                        Tu navegador no soporta reproducción de video.
+                                                                                    </video>
+                                                                                <% } else if (fbUrl) { %>
+                                                                                    <div id="semillasClipFacade<%= clip.id %>" class="w-100 h-100 position-relative" style="background: #140a24;">
+                                                                                        <% if (clipCover) { %>
+                                                                                            <img src="<%= clipCover %>" alt="<%= clip.title %>" loading="lazy" class="w-100 h-100" style="object-fit: cover; display: block;">
+                                                                                        <% } %>
+                                                                                        <div class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center gap-2 p-3" style="background: rgba(0,0,0,0.35);">
+                                                                                            <button type="button" class="btn btn-warning text-dark fw-bold rounded-pill px-4 py-2 shadow"
+                                                                                                onclick="activarVideoclipSemillas('<%= clip.id %>', 'fb', '<%= encodeURIComponent(fbUrl) %>')">
+                                                                                                <i class="bi bi-play-circle-fill me-1"></i> Ver Videoclip Aquí
+                                                                                            </button>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                    <div id="semillasClipPlayer<%= clip.id %>" class="w-100 h-100 d-none">
+                                                                                        <iframe id="semillasClipIframe<%= clip.id %>" src="" class="w-100 h-100 border-0" allowfullscreen="true" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" title="<%= clip.title %>"></iframe>
+                                                                                    </div>
+                                                                                <% } %>
+                                                                            </div>
+
+                                                                            <!-- Cuerpo de la Tarjeta -->
+                                                                            <div class="card-body p-4 d-flex flex-column justify-content-between">
+                                                                                <div>
+                                                                                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                                                                                        <span class="small fw-semibold" style="color: #7e22ce;">
+                                                                                            <i class="bi bi-mic-fill me-1"></i><%= clip.artist || 'Semillas de Torah' %>
+                                                                                        </span>
+                                                                                        <span class="small text-muted">
+                                                                                            <i class="bi bi-eye me-1"></i><%= clip.views_count || 0 %> vistas
+                                                                                        </span>
+                                                                                    </div>
+
+                                                                                    <h4 class="fw-bold text-dark mb-2" style="font-size: 1.25rem;">
+                                                                                        <a href="/videoclips/<%= clip.id %>" class="text-dark text-decoration-none"><%= clip.title %></a>
+                                                                                    </h4>
+
+                                                                                    <% if (clip.description) { %>
+                                                                                        <p class="text-muted small mb-3" style="line-height: 1.6; white-space: pre-line;"><%= clip.description %></p>
+                                                                                    <% } %>
+
+                                                                                    <% if (clip.lyrics && clip.lyrics.trim()) { %>
+                                                                                        <div class="mb-3">
+                                                                                            <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" type="button" data-bs-toggle="collapse" data-bs-target="#semillasClipLyrics<%= clip.id %>">
+                                                                                                <i class="bi bi-card-text me-1 text-warning"></i> Ver Letra
+                                                                                            </button>
+                                                                                            <div class="collapse mt-2" id="semillasClipLyrics<%= clip.id %>">
+                                                                                                <div class="p-3 rounded-3 small text-dark" style="background: #fdf4ff; border: 1px solid #f3e8ff; white-space: pre-line; line-height: 1.75; max-height: 220px; overflow-y: auto;"><%= clip.lyrics %></div>
+                                                                                            </div>
+                                                                                        </div>
+                                                                                    <% } %>
+                                                                                </div>
+
+                                                                                <div class="pt-3 border-top d-flex align-items-center justify-content-between flex-wrap gap-2">
+                                                                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                                                                        <a href="/videoclips/<%= clip.id %>" class="btn btn-sm rounded-pill px-3 fw-bold text-white" style="background: linear-gradient(135deg, #db2777, #7e22ce); border: none;">
+                                                                                            <i class="bi bi-chat-heart me-1"></i> Ver Detalle
+                                                                                        </a>
+                                                                                        <% if (clip.youtube_url) { %>
+                                                                                            <a href="<%= clip.youtube_url %>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-danger rounded-pill px-3 fw-semibold">
+                                                                                                <i class="bi bi-youtube me-1"></i> YouTube
+                                                                                            </a>
+                                                                                        <% } %>
+                                                                                    </div>
+
+                                                                                    <%- include('partials/_share_buttons', {
+                                                                                        shareUrl: '/videoclips/' + clip.id,
+                                                                                        shareTitle: clip.title,
+                                                                                        shareText: clip.description || ('Mira el videoclip "' + clip.title + '" en Semillas de Torah'),
+                                                                                        shareImage: clipCover,
+                                                                                        shareType: 'Videoclip',
+                                                                                        variant: 'chip'
+                                                                                    }) %>
+                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                <% }) %>
+                                                            </div>
+                                                        <% } %>
                                                     </div>
                                                     </div><!-- End Tab Content -->
 
@@ -5385,6 +5617,8 @@
                         activarTabManualidades();
                     } else if (window.location.hash === '#canciones' || window.location.hash === '#pane-canciones-semillas') {
                         activarTabCancionesSemillas();
+                    } else if (window.location.hash === '#videoclips' || window.location.hash === '#pane-videoclips-semillas') {
+                        activarTabVideoclipsSemillas();
                     } else if (window.location.hash === '#shorts' || window.location.hash === '#pane-shorts' || window.location.hash === '#aliyot-shorts') {
                         activarTabShorts();
                     }
@@ -5404,6 +5638,20 @@
                             if (tid && !aud._countedPlay) {
                                 aud._countedPlay = true;
                                 fetch('/api/musica/' + tid + '/play', { method: 'POST' }).catch(function () { });
+                            }
+                        });
+                    });
+
+                    document.querySelectorAll('.semillas-clip-video').forEach(function (vid) {
+                        vid.addEventListener('play', function () {
+                            const globalAud = document.getElementById('yhwhGlobalMusicAudio') || document.getElementById('yhwhGlobalAudio');
+                            if (globalAud && !globalAud.paused) {
+                                try { globalAud.pause(); } catch (e) { }
+                            }
+                            const cid = vid.getAttribute('data-clip-id');
+                            if (cid && !vid._countedView) {
+                                vid._countedView = true;
+                                fetch('/api/videoclips/' + cid + '/view', { method: 'POST' }).catch(function () { });
                             }
                         });
                     });
@@ -5470,6 +5718,36 @@
                     }
                     const seccion = document.getElementById('actividades-seccion');
                     if (seccion) seccion.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+
+                function activarTabVideoclipsSemillas() {
+                    const tabBtn = document.getElementById('tab-videoclips-semillas');
+                    if (tabBtn && typeof bootstrap !== 'undefined') {
+                        const tab = new bootstrap.Tab(tabBtn);
+                        tab.show();
+                    } else if (tabBtn) {
+                        tabBtn.click();
+                    }
+                    const seccion = document.getElementById('actividades-seccion');
+                    if (seccion) seccion.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+
+                function activarVideoclipSemillas(id, mode, param) {
+                    const facade = document.getElementById('semillasClipFacade' + id);
+                    const box = document.getElementById('semillasClipPlayer' + id);
+                    const iframe = document.getElementById('semillasClipIframe' + id);
+                    const globalAud = document.getElementById('yhwhGlobalMusicAudio') || document.getElementById('yhwhGlobalAudio');
+                    if (globalAud && !globalAud.paused) {
+                        try { globalAud.pause(); } catch (e) {}
+                    }
+                    if (facade && box && iframe && param) {
+                        iframe.src = mode === 'yt'
+                            ? ('https://www.youtube-nocookie.com/embed/' + param + '?autoplay=1&rel=0')
+                            : ('https://www.facebook.com/plugins/video.php?href=' + param + '&show_text=false&allowfullscreen=true&width=auto');
+                        facade.classList.add('d-none');
+                        box.classList.remove('d-none');
+                        fetch('/api/videoclips/' + id + '/view', { method: 'POST' }).catch(function () {});
+                    }
                 }
 
                 function activarTabShorts() {

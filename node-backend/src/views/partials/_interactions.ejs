@@ -3,6 +3,7 @@
     const currentEntityId = typeof entityId !== 'undefined' ? entityId : 0;
     const currentShareTitle = typeof shareTitle !== 'undefined' ? shareTitle : '';
     const currentShareUrl = typeof shareUrl !== 'undefined' ? shareUrl : '';
+    const currentShareImage = typeof shareImage !== 'undefined' ? shareImage : '';
 %>
 
 <div class="interactions-container mt-5 pt-4 border-top no-print" id="interactions-section-<%= currentEntityType %>-<%= currentEntityId %>">
@@ -39,6 +40,7 @@
             <%- include('_share_buttons', {
                 shareUrl: currentShareUrl,
                 shareTitle: currentShareTitle,
+                shareImage: currentShareImage,
                 shareType: currentEntityType ? (currentEntityType.charAt(0).toUpperCase() + currentEntityType.slice(1)) : 'Contenido',
                 variant: 'bar',
                 showLabel: true

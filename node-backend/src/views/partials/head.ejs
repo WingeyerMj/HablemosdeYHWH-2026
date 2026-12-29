@@ -24,15 +24,29 @@
                         (pg === 'haftara' ? L.haftara : null) ||
                         (pg === 'parashot' ? L.parasha : null) || null;
             const origin = L.siteOrigin || 'https://www.hablemosdeyhwh.com';
-            const abs = (u) => !u ? '' : (/^https?:\/\//i.test(u) ? u : origin + (u.startsWith('/') ? '' : '/') + u);
+            const abs = (u) => {
+                if (!u) return '';
+                const s = String(u).trim();
+                if (!s) return '';
+                if (/^https?:\/\//i.test(s)) return s;
+                const norm = s.startsWith('/') ? s : '/' + s;
+                const basePart = norm.split('?')[0].toLowerCase();
+                if (/^\/(uploads|assets)\/.*\.(jpg|jpeg|png|webp|gif|svg)$/i.test(basePart)) {
+                    return origin + '/og-preview?src=' + encodeURIComponent(norm);
+                }
+                return origin + norm;
+            };
             const t = ent ? pick(ent.title) : '';
             let d = ent ? strip(pick(ent.summary, ent.key_verse, ent.description, ent.subtitle, ent.biblical_reference, ent.artist, ent.content)) : '';
             if (d.length > 200) d = d.substring(0, 197) + '...';
             const img = ent ? pick(ent.image_url, ent.main_image, ent.thumbnail_url, ent.cover_image, ent.image) : '';
+            const ogImg = abs(img) || (origin + '/assets/img/pagina/og-share.jpg');
+            const isJpgPreview = ogImg.includes('/og-preview?') || /\.jpe?g(\?|$)/i.test(ogImg);
             return {
                 title: t || (typeof title !== 'undefined' ? strip(title) : 'Hablemos de YHWH'),
                 description: d || 'Estudios de la Torá, Parashot, Haftarot, noticias y enseñanzas bíblicas - Hablemos de YHWH',
-                image: abs(img) || (origin + '/assets/img/pagina/og-share.jpg'),
+                image: ogImg,
+                imageType: isJpgPreview ? 'image/jpeg' : 'image/png',
                 url: L.currentFullUrl || origin,
                 type: ent ? 'article' : 'website'
             };
@@ -50,6 +64,8 @@
     <meta property="og:description" content="<%= _og.description %>">
     <meta property="og:url" content="<%= _og.url %>">
     <meta property="og:image" content="<%= _og.image %>">
+    <meta property="og:image:secure_url" content="<%= _og.image %>">
+    <meta property="og:image:type" content="<%= _og.imageType %>">
     <meta property="og:image:alt" content="<%= _og.title %>">
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image">

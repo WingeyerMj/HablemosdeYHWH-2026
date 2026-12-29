@@ -15,6 +15,9 @@
             <a href="/videoclips" target="_blank" class="btn btn-outline-light">
                 <i class="bi bi-eye"></i> Ver /videoclips
             </a>
+            <a href="/semillas-de-torah#videoclips" target="_blank" class="btn btn-outline-info">
+                <i class="bi bi-balloon-heart"></i> Ver en Semillas
+            </a>
             <button type="button" class="btn btn-warning text-dark fw-bold px-4" data-bs-toggle="modal" data-bs-target="#createVideoclipModal">
                 <i class="bi bi-plus-circle-fill me-1"></i> Nuevo Videoclip
             </button>
@@ -176,6 +179,16 @@
                                     <% } %>
                                 </td>
                                 <td>
+                                    <% const sec = clip.target_section || 'general'; %>
+                                    <div class="mb-1">
+                                        <% if (sec === 'semillas') { %>
+                                            <span class="badge bg-info bg-opacity-15 text-info border border-info border-opacity-50">🌱 Semillas de Torah</span>
+                                        <% } else if (sec === 'ambas') { %>
+                                            <span class="badge bg-primary bg-opacity-20 text-light border border-primary border-opacity-50">✨ General + Semillas</span>
+                                        <% } else { %>
+                                            <span class="badge bg-secondary bg-opacity-25 text-light border border-secondary border-opacity-50">🌐 Web General</span>
+                                        <% } %>
+                                    </div>
                                     <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25">
                                         <%= clip.category || 'Alabanza' %>
                                     </span>
@@ -272,12 +285,28 @@
                         </div>
                         <div class="col-md-5">
                             <label class="form-label fw-semibold">Intérprete / Autor</label>
-                            <input type="text" name="artist" class="form-control bg-dark text-white border-secondary" value="Hablemos de YHWH" placeholder="Ej: Hablemos de YHWH">
+                            <input type="text" name="artist" id="createClipArtist" class="form-control bg-dark text-white border-secondary" value="Hablemos de YHWH" placeholder="Ej: Hablemos de YHWH">
+                        </div>
+
+                        <div class="col-12">
+                            <div class="p-3 rounded-3 border border-warning border-opacity-50" style="background: rgba(212,168,83,0.08);">
+                                <label class="form-label fw-bold text-warning mb-1">
+                                    <i class="bi bi-diagram-3-fill me-1"></i> ¿A qué sección pertenece este videoclip? *
+                                </label>
+                                <select name="target_section" id="createClipTargetSection" class="form-select bg-dark text-white border-warning">
+                                    <option value="general">🌐 Web en General (Sección Videoclips)</option>
+                                    <option value="semillas">🌱 Semillas de Torah (Videoclips Infantiles)</option>
+                                    <option value="ambas">✨ Ambas Secciones (Web General + Semillas de Torah)</option>
+                                </select>
+                                <div class="form-text text-white-50 small">
+                                    Elige <strong>Semillas de Torah</strong> o <strong>Ambas Secciones</strong> para que aparezca en el apartado de Videoclips dentro de Semillas de Torah.
+                                </div>
+                            </div>
                         </div>
 
                         <div class="col-md-4">
                             <label class="form-label fw-semibold">Categoría</label>
-                            <select name="category" class="form-select bg-dark text-white border-secondary">
+                            <select name="category" id="createClipCategory" class="form-select bg-dark text-white border-secondary">
                                 <option value="Alabanza">Alabanza</option>
                                 <option value="Adoración">Adoración</option>
                                 <option value="Shabat">Shabat</option>
@@ -407,6 +436,20 @@ document.addEventListener('DOMContentLoaded', function() {
             previewImg.src = URL.createObjectURL(f);
             previewImg.classList.remove('d-none');
             if (fallback) fallback.classList.add('d-none');
+        });
+    }
+
+    const secSelect = document.getElementById('createClipTargetSection');
+    const catModal = document.getElementById('createClipCategory');
+    const artistModal = document.getElementById('createClipArtist');
+    if (secSelect) {
+        secSelect.addEventListener('change', function() {
+            if (this.value === 'semillas') {
+                if (catModal) catModal.value = 'Infantil';
+                if (artistModal && artistModal.value === 'Hablemos de YHWH') artistModal.value = 'Semillas de Torah';
+            } else if (this.value === 'general' && catModal && catModal.value === 'Infantil') {
+                catModal.value = 'Alabanza';
+            }
         });
     }
 });

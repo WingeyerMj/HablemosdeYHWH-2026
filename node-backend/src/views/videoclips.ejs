@@ -51,6 +51,7 @@
                             title: c.title,
                             artist: c.artist || 'Hablemos de YHWH',
                             category: c.category || 'Alabanza',
+                            section: c.target_section || 'general',
                             youtube_url: c.youtube_url || '',
                             ytId,
                             facebook_url: fbUrl,
@@ -174,12 +175,18 @@
                             </div>
                         </div>
                         <div class="col-lg-8 d-flex flex-wrap gap-2 justify-content-lg-end" id="clipCategoryFilters">
-                            <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold btn-warning text-dark clip-filter-btn active" data-cat="">
+                            <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold btn-warning text-dark clip-filter-btn active" data-filter-type="all" data-cat="">
                                 Todos (<%= enrichedClips.length %>)
+                            </button>
+                            <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold btn-outline-light clip-filter-btn" data-filter-type="section" data-cat="general">
+                                🌐 Web General
+                            </button>
+                            <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold btn-outline-info clip-filter-btn" data-filter-type="section" data-cat="semillas">
+                                🌱 Semillas de Torah
                             </button>
                             <% const cats = [...new Set(enrichedClips.map(c => c.category || 'Alabanza'))]; %>
                             <% cats.forEach(c => { %>
-                                <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold btn-outline-secondary text-white-50 clip-filter-btn" data-cat="<%= c %>">
+                                <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold btn-outline-secondary text-white-50 clip-filter-btn" data-filter-type="cat" data-cat="<%= c %>">
                                     <%= c %>
                                 </button>
                             <% }) %>
@@ -191,6 +198,7 @@
                         <% enrichedClips.forEach((clip, idx) => { %>
                             <div class="col-md-6 col-lg-4 clip-card-col"
                                  data-category="<%= clip.category %>"
+                                 data-section="<%= clip.section %>"
                                  data-search="<%= (clip.title + ' ' + clip.artist + ' ' + clip.category + ' ' + clip.description).toLowerCase() %>">
                                 <div class="card h-100 border-0 rounded-4 overflow-hidden shadow-sm clip-item-card <%= idx === initialIdx ? 'is-current' : '' %>"
                                      data-index="<%= idx %>"
@@ -475,12 +483,19 @@
         // Filtros y búsqueda
         const searchInput = document.getElementById('clipSearchInput');
         const filterBtns = document.querySelectorAll('.clip-filter-btn');
+        let activeFilterType = 'all';
         let activeCat = '';
 
         function applyFilters() {
             const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
             document.querySelectorAll('.clip-card-col').forEach(col => {
-                const matchCat = !activeCat || col.dataset.category === activeCat;
+                let matchCat = true;
+                if (activeFilterType === 'cat' && activeCat) {
+                    matchCat = col.dataset.category === activeCat;
+                } else if (activeFilterType === 'section' && activeCat) {
+                    const sec = col.dataset.section || 'general';
+                    matchCat = (sec === activeCat || sec === 'ambas');
+                }
                 const matchQ = !q || (col.dataset.search || '').includes(q);
                 col.style.display = (matchCat && matchQ) ? '' : 'none';
             });
@@ -491,10 +506,13 @@
             btn.addEventListener('click', () => {
                 filterBtns.forEach(b => {
                     b.classList.remove('btn-warning', 'text-dark', 'active');
-                    b.classList.add('btn-outline-secondary', 'text-white-50');
+                    if (!b.classList.contains('btn-outline-light') && !b.classList.contains('btn-outline-info')) {
+                        b.classList.add('btn-outline-secondary', 'text-white-50');
+                    }
                 });
                 btn.classList.remove('btn-outline-secondary', 'text-white-50');
                 btn.classList.add('btn-warning', 'text-dark', 'active');
+                activeFilterType = btn.dataset.filterType || 'all';
                 activeCat = btn.dataset.cat || '';
                 applyFilters();
             });
