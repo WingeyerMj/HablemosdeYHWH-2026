@@ -68,6 +68,8 @@
                     });
                 %>
 
+                <% const initialIdx = (typeof initialClipId !== 'undefined' && initialClipId) ? Math.max(0, enrichedClips.findIndex(x => Number(x.id) === Number(initialClipId))) : 0; %>
+
                 <% if (enrichedClips.length === 0) { %>
                     <div class="text-center py-5 rounded-4 border" style="background: rgba(20,15,10,0.78); border-color: rgba(212,184,149,0.25) !important;">
                         <i class="bi bi-film fs-1 d-block mb-3" style="color: #d4b895;"></i>
@@ -76,7 +78,6 @@
                     </div>
                 <% } else { %>
 
-                    <% const initialIdx = (typeof initialClipId !== 'undefined' && initialClipId) ? Math.max(0, enrichedClips.findIndex(x => Number(x.id) === Number(initialClipId))) : 0; %>
                     <% const firstClip = enrichedClips[initialIdx] || enrichedClips[0]; %>
 
                     <!-- REPRODUCTOR TEATRO PRINCIPAL -->
